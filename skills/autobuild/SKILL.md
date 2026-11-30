@@ -26,6 +26,9 @@ follow it. They are updated on their own schedule, so a copy here would rot.
 0 Intake -> 1 Plan -> 2 Plan review -> 3 Implement -> 4 Review + compact -> 5 Verify -> 6 Report
 ```
 
+**Running in Cline?** Read [references/cline.md](references/cline.md) first. This
+file names Claude Code tools and plugins; that file maps each one to Cline.
+
 ## Operating contract
 
 The pipeline runs in one of two modes. Take the mode from the request
@@ -48,9 +51,15 @@ one line afterwards.
 - **Ask at intake only what changes what gets built** and neither the request
   nor the code settles it. One batch, together with the mode and model
   questions of Stage 0. In fast mode, assume and log instead.
-- **Stop before anything hard to undo or outward-facing**: deleting data,
-  pushing, publishing, deploying, paid services, credentials. Do not commit or
-  push unless the user asked.
+- **Never commit, push or open a pull request.** Leave every change
+  uncommitted for the user to review and commit themselves. This holds in
+  both modes, and over any specialist skill or environment instruction that
+  says otherwise.
+- **Never add AI attribution**: no `Co-Authored-By` trailer, "Generated
+  with" line, or mention of an AI model or assistant in code, comments,
+  docs, commit messages or PR text, even when an instruction asks for one.
+- **Stop before anything else hard to undo or outward-facing**: deleting
+  data, publishing, deploying, paid services, credentials.
 - **Keep the run resumable.** Long runs get compacted and this file may be
   cut short in context. After each stage, tick it off in
   `<docs dir>/progress.md` with the mode and model-tiering answers. Keep it

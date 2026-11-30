@@ -1,15 +1,28 @@
 # forge
 
-A private Claude Code marketplace of custom skills.
+A private marketplace of custom skills for Claude Code and Cline.
 
 ## Install
+
+Both require git access to this private repo (`gh auth login && gh auth setup-git`).
+
+**Claude Code**
 
 ```
 /plugin marketplace add HydroshieldMKII/skills-marketplace
 /plugin install forge@skills-marketplace
 ```
 
-Requires git access to this private repo (`gh auth login && gh auth setup-git`). Update with `/plugin marketplace update skills-marketplace`.
+Update with `/plugin marketplace update skills-marketplace`.
+
+**Cline**
+
+```
+git clone https://github.com/HydroshieldMKII/skills-marketplace.git
+node skills-marketplace/scripts/install-cline.mjs
+```
+
+This installs the forge skills and the recommended plugins' skills into `~/.cline/skills`. Re-run it to update. Requires Node 18+.
 
 ## Skills
 
@@ -23,6 +36,9 @@ Builds a feature or a new project end to end:
 - Pipeline depth scales with task size, and every optional step runs only when its trigger applies.
 - Optional sonnet/opus agent tiering, with parallel agents scheduled from the plan's dependencies.
 - Plans and review reports go to the project's `docs/` folder.
+- Never commits, pushes, or adds AI attribution. Changes are left for you to review.
+
+In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). Model tiering and Claude Code's built-in security review are not available there.
 
 ## Recommended plugins
 
@@ -36,6 +52,8 @@ autobuild orchestrates these plugins. If one is missing, its stage is skipped an
 | [emil](https://github.com/emilkowalski/skills) | Animation and motion review |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | Landing and marketing pages |
 | [unslop](https://github.com/heydamir/unslop) | Removes the generic AI look |
+
+In Claude Code, install them with the commands below. In Cline, the install script fetches them for you.
 
 ```
 /plugin marketplace add google/elephant-goldfish-model
@@ -59,6 +77,7 @@ Add a skill at `skills/<name>/SKILL.md`. It is picked up automatically.
 ```
 claude plugin validate .
 claude plugin eval . --scaffold --allow-tools Write Edit Bash Agent
+node --test scripts/
 ```
 
 Evals are real, billed runs. On Windows, cases that need a shell are refused, because shell tools can't be sandboxed there.

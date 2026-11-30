@@ -1,0 +1,80 @@
+# Running autobuild in Cline
+
+SKILL.md is written for Claude Code. Everything in it applies in Cline,
+including the operating contract, with these substitutions.
+
+## Tools
+
+| SKILL.md says | In Cline |
+|---|---|
+| invoke a skill such as `ponytail:ponytail-review` | load it with the `skills` tool by its bare name: `ponytail-review`. Drop the `plugin:` prefix everywhere. |
+| Agent tool, subagent of a given type | `spawn_agent` (see Reviewers below) |
+| ask the user | `ask_question` |
+| `~/.claude/plugins/installed_plugins.json` | not used: see Plugin roots |
+
+## Plugin roots
+
+`scripts/install-cline.mjs` clones the specialist repositories into
+`~/.cline/forge/`. Use these paths:
+
+- `<egm-root>` = `~/.cline/forge/egm`
+- `<emil-root>` = `~/.cline/forge/emil`
+
+If a folder is missing, the user has not run the installer: treat that
+specialist as missing.
+
+## Reviewers
+
+Cline has no EGM agent types. Start each reviewer with `spawn_agent` and give
+it only this task, so it reads the plan with fresh eyes:
+
+> You are a read-only reviewer. Do not edit files or run commands that
+> change files. Read your persona at `<egm-root>/agents/<persona>.md` and the
+> standard at `<egm-root>/resources/document_standards/<standard>.md`, then
+> review `<plan path>` against them. Return your findings as text, each with
+> a severity.
+
+| SKILL.md agent type | `<persona>` |
+|---|---|
+| `egm:egm-zoom-out` | `zoom_out` |
+| `egm:egm-implementation-readiness` | `implementation_readiness` |
+| `egm:egm-comprehension` | `comprehension` |
+| `egm:egm-design` | `design_critic` |
+| `egm:egm-structural` | `structural` |
+| `egm:egm-style` | `style` |
+| `egm:egm-codebase-details` | `codebase_details` |
+| `egm:egm-inventive-catalyst` | `inventive_catalyst` |
+
+For large work, follow `<egm-root>/skills/egm-review/SKILL.md` the same way,
+using `spawn_agent` wherever it says to spawn a reviewer. Never review the
+plan yourself.
+
+Subagents exist only in the Cline CLI and Cline Desktop. In the VS Code or
+JetBrains extension, skip Stage 2 and say so in the report: a review in the
+same context is not a fresh-eyes review.
+
+## Model tiering and parallel agents
+
+Cline cannot choose a model per subagent, so skip the tiering question;
+every subagent uses the session's model. The scheduling rules still apply:
+run ready tasks in parallel with `spawn_agent`, within the same caps.
+Approving a `spawn_agent` call approves everything that subagent does, so
+give implementation agents exact files and tell them the operating contract
+(no commits, no attribution).
+
+Subagents get no MCP tools, so run graph-indexer checks yourself.
+
+## Plan and Act modes
+
+Stages 0 to 2 work in Plan mode. Stage 3 onward needs Act mode. If you are
+still in Plan mode when Stage 3 starts, ask the user to switch, in both
+pipeline modes, because you cannot switch yourself.
+
+## Not available in Cline
+
+`security-review`, `engineering:testing-strategy`, `engineering:debug` and
+the `run` skill are Claude Code features. Treat them as missing specialists:
+
+- **Security review:** skip it and list it under "Skipped or not done".
+- **Testing strategy and debug:** skip them.
+- **Running the app:** use the project's own dev-server command.
