@@ -52,9 +52,10 @@ one line afterwards.
   pushing, publishing, deploying, paid services, credentials. Do not commit or
   push unless the user asked.
 - **Keep the run resumable.** Long runs get compacted and this file may be
-  cut short in context. After each stage, tick it off in a `## Progress`
-  section at the top of `plan.md` with the mode and model-tiering answers. If
-  you lose track, re-read `plan.md` and this file before continuing.
+  cut short in context. After each stage, tick it off in
+  `<docs dir>/progress.md` with the mode and model-tiering answers. Keep it
+  out of `plan.md`: reviewers grade everything in the plan. If you lose
+  track, re-read `progress.md`, `plan.md` and this file before continuing.
 - **A missing specialist is a skipped stage, not an improvised one.** If a
   plugin below is not installed, skip its stage and say so in the report.
   Imitating a reviewer from memory gives the user false confidence.
@@ -142,19 +143,19 @@ stack: what the user named, otherwise the boring mainstream choice, logged.
   tools present): run `change_impact` on the symbols you will change and put
   the callers and tests it names into the plan. Skip it for purely additive
   work; there is nothing to break.
-- **Large or risk-bearing work**: run `engineering:testing-strategy` once and
-  fold its result into the acceptance criteria and the per-phase checks. For
-  a standard, low-risk feature, one check per phase is enough without it.
+- **Large work only**: run `engineering:testing-strategy` once and fold its
+  result into the acceptance criteria and the per-phase checks. For standard
+  work write the test list yourself: one check per phase, plus one test per
+  error path and limit when the work is risk-bearing.
 
-Read `<egm-root>/resources/document_standards/feature-spec-standard.md` and
-`implementation-readiness-standard.md` first: the reviewers in Stage 2 grade
+Read `<egm-root>/resources/document_standards/feature-spec-standard.md`,
+`implementation-readiness-standard.md` and `zoom-out-standard.md` first: the reviewers in Stage 2 grade
 against them, so writing to them saves a review round.
 
 Write `<docs dir>/plan.md`:
 
 ```markdown
 # <Feature>
-## Progress                    (mode, tiering, stages done)
 ## Problem and goal
 ## Non-goals
 ## Acceptance criteria        (each one checkable in Stage 5)
@@ -196,8 +197,10 @@ resume a reviewer, never review the plan yourself.
 Then triage every finding (regular mode: forward the ones that need an author decision; fast mode: decide them all yourself): **fix** it in the plan,
 **contest** it (wrong given the actual code, say why), or **decline** it (out
 of scope, say why). Every blocker and major is resolved in the plan before any
-code is written. Re-run at most once, only the stage that raised a blocker:
-reviewers always find something, and a second round mostly finds taste.
+code is written. A re-run is optional and capped at one: do it only when
+fixing a blocker changed the design, and only for the stage that raised it.
+A mechanical fix needs none. Reviewers always find something, and a second
+round mostly finds taste.
 
 ## Stage 3 - Implement
 
@@ -212,6 +215,9 @@ reviewers always find something, and a second round mostly finds taste.
   - The design specialist governs what the user sees on its surface: states,
     motion, visual detail, accessibility. Build those in full, with the
     least code that delivers them.
+  - Validation at a trust boundary, error handling that prevents data loss,
+    and accessibility stay, even when a reviewer calls them scope to cut.
+    Specify them precisely instead of dropping them.
   - The plan is written to the EGM standards in full. Ponytail informs only
     its non-goals; a thin plan fails review and costs a round.
 - Follow the phases in dependency order and run each phase's check before
@@ -245,8 +251,13 @@ that the next step deletes is wasted work.
 1. **Code** (always): `ponytail:ponytail-review` on the whole change. Fix
    every correctness and safety finding. Apply the "not needed" findings too
    (delete, merge, inline): this is the compaction pass. Re-run the checks.
+   For each limit and error path the change adds, try it once with a
+   realistic input well past the boundary, not one unit over: plan review
+   reads the design and cannot see how the runtime really behaves.
    **Security** (risk-bearing work only): then run `security-review` on the
-   compacted change and fix what it confirms. It runs after compaction so it
+   compacted change and fix what it confirms. It reads the diff of the
+   session's working directory, so if that is not the project, write the
+   project's diff to a file and hand it that. It runs after compaction so it
    reads the code that will ship, and it is skipped otherwise because
    ponytail-review already covers ordinary safety.
 2. **UI** (if touched): `impeccable:impeccable` with `audit <target>` for
