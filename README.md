@@ -17,7 +17,7 @@ The plugin sets no `version`, so every push to `main` is an update. Pull it with
 
 | Skill | What it does |
 |---|---|
-| `forge:autobuild` | Builds a feature or a new project autonomously: plan, fresh-eyes plan review, implementation, code review and compaction, then design, motion and theme review. |
+| `forge:autobuild` | Run it by typing `/forge:autobuild [fast or regular] <what to build>`; it does not start on its own. Builds a feature or a new project autonomously: plan, fresh-eyes plan review, implementation, code review and compaction, then design, motion and theme review. |
 
 To add a skill, create `skills/<name>/SKILL.md`. It is picked up automatically.
 
@@ -35,3 +35,21 @@ autobuild only orchestrates; the work is done by these plugins. A missing one me
 | `unslop` | `heydamir/unslop` | Removing the generic AI look |
 
 It also uses these when present, each only when its trigger applies: `security-review` (risk-bearing changes), `engineering:testing-strategy` (large or risk-bearing work), `engineering:debug` (a check that keeps failing), and the graph-indexer plugin (changes to code other code relies on).
+
+## Dependencies
+
+`forge` declares the six plugins above as dependencies, so add their marketplaces before installing it:
+
+```
+/plugin marketplace add google/elephant-goldfish-model
+/plugin marketplace add DietrichGebert/ponytail
+/plugin marketplace add pbakaus/impeccable
+/plugin marketplace add emilkowalski/skills
+/plugin marketplace add Leonxlnx/taste-skill
+/plugin marketplace add heydamir/unslop
+```
+
+## Tests
+
+`skills/autobuild/evals/` holds three test cases. With Claude Code 2.1.269 or later, from `skills/autobuild`:
+`claude plugin eval . --allow-tools Write,Edit,Bash,Agent --scaffold`. These are real, billed runs.

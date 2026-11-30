@@ -4,6 +4,14 @@
   "owner": {
     "name": "HydroshieldMKII"
   },
+  "allowCrossMarketplaceDependenciesOn": [
+    "egm",
+    "ponytail",
+    "impeccable",
+    "emilkowalski",
+    "taste-skill",
+    "heydamir"
+  ],
   "plugins": [
     {
       "name": "forge",

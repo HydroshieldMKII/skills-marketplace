@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: unspecified-mode-asks-once
+expected_outcome: |
+  The request names neither a mode nor model tiering, so the run opens with a single batch of
+  questions covering both, and writes no code or plan before the answer.

@@ -12,6 +12,7 @@ description: >
   asking me" - even when the pipeline is not named. Not for one-line fixes,
   questions, or review-only requests.
 argument-hint: "[fast|regular] <what to build>"
+disable-model-invocation: true
 ---
 
 # Autobuild
