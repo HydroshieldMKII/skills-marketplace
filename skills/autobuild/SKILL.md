@@ -161,9 +161,19 @@ reviewers always find something, and a second round mostly finds taste.
 
 ## Stage 3 - Implement
 
-- Work in ponytail mode; if it is not already active, invoke
+- Work in ponytail full mode; if it is not already active, invoke
   `ponytail:ponytail`. The plan fixes *what* to build, ponytail keeps *how*
-  small.
+  small. Delegated implementation agents may not inherit the mode, so state
+  "ponytail full" in their task.
+- **Who wins when ponytail and another specialist disagree.** Ponytail is
+  often active for the whole session, and its "smallest version" instinct
+  cuts things the other specialists require. So:
+  - Ponytail governs code: structure, dependencies, abstractions, line count.
+  - The design specialist governs what the user sees on its surface: states,
+    motion, visual detail, accessibility. Build those in full, with the
+    least code that delivers them.
+  - The plan is written to the EGM standards in full. Ponytail informs only
+    its non-goals; a thin plan fails review and costs a round.
 - Follow the phases in order and run each phase's check before the next. When
   the plan turns out wrong, fix `plan.md` and log it instead of drifting.
 - Load the build-time specialist for each surface:
