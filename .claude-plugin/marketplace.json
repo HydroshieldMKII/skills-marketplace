@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "hydro",
+      "name": "forge",
       "source": "./",
       "description": "Custom skills. autobuild: plan, review, implement and polish a feature or new project through a pipeline of specialist skills."
     }

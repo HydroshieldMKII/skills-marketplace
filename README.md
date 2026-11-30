@@ -6,7 +6,7 @@ Private marketplace of custom and popular LLM coding skills.
 
 ```
 /plugin marketplace add HydroshieldMKII/skills-marketplace
-/plugin install hydro@skills-marketplace
+/plugin install forge@skills-marketplace
 ```
 
 The repo is private, so the machine needs git access to it (for example `gh auth login`).
@@ -15,7 +15,7 @@ The repo is private, so the machine needs git access to it (for example `gh auth
 
 | Skill | What it does |
 |---|---|
-| `hydro:autobuild` | Builds a feature or a new project autonomously: plan, fresh-eyes plan review, implementation, code review and compaction, then design, motion and theme review. |
+| `forge:autobuild` | Builds a feature or a new project autonomously: plan, fresh-eyes plan review, implementation, code review and compaction, then design, motion and theme review. |
 
 To add a skill, create `skills/<name>/SKILL.md`. It is picked up automatically.
 
