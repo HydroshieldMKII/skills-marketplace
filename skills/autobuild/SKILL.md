@@ -110,6 +110,18 @@ Read the request and the project, then settle five things:
    user declines, run everything in the main session and let reviewer agents
    inherit its model.
 
+   **How many agents at once.** There is no fixed number: derive it from the
+   plan. A task is *ready* when every phase it depends on has passed its
+   check. Start all ready tasks whose file sets do not overlap, up to 3
+   agents that write code and 5 agents in total (reviewers and searchers
+   only read, so they share the rest). When one finishes, start the next
+   ready task; never wait for a whole batch. Tasks that touch the same file
+   or depend on each other run one after another, however idle the pool is:
+   two writers in one file cost more in conflicts than they save in time.
+   The caps exist because every agent shares one rate limit and you must
+   read every result; past them, throughput drops and review gets shallow.
+   If only one task is ready, one agent is the right number.
+
 **Where documents go.** Everything the pipeline generates (plan, review
 reports, and any docs the feature needs) lives in the project's documentation
 tree. If the project already has one (`docs/`, `documentation/`, an ADR or
@@ -157,6 +169,10 @@ on it. Under it, list phases that each leave the project buildable, with exact
 files, symbols, commands and the check that proves the phase works. Leave no
 design choice to the implementer.
 
+Give every phase a `Depends on:` line (phase numbers, or "none") and a
+`Files:` line. These two lines are what Stage 3 schedules parallel agents
+from, so split work along file boundaries where the design allows it.
+
 For UI-heavy work run `impeccable:impeccable` with `shape <feature>` before
 finishing the plan and fold its result into the UI section.
 
@@ -198,7 +214,9 @@ reviewers always find something, and a second round mostly finds taste.
     least code that delivers them.
   - The plan is written to the EGM standards in full. Ponytail informs only
     its non-goals; a thin plan fails review and costs a round.
-- Follow the phases in order and run each phase's check before the next. When
+- Follow the phases in dependency order and run each phase's check before
+  anything that depends on it. With tiering on, run independent phases in
+  parallel under the agent caps of Stage 0; otherwise one at a time. When
   the plan turns out wrong, fix `plan.md` and log it instead of drifting.
 - When a check still fails after one honest fix attempt, stop guessing and
   run `engineering:debug`. A third blind patch usually hides the cause
