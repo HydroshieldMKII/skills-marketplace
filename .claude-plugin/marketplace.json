@@ -1,0 +1,14 @@
+{
+  "name": "skills-marketplace",
+  "description": "Private marketplace of custom and popular coding skills.",
+  "owner": {
+    "name": "HydroshieldMKII"
+  },
+  "plugins": [
+    {
+      "name": "hydro",
+      "source": "./",
+      "description": "Custom skills. autobuild: plan, review, implement and polish a feature or new project through a pipeline of specialist skills."
+    }
+  ]
+}
