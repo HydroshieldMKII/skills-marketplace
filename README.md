@@ -31,3 +31,5 @@ autobuild only orchestrates; the work is done by these plugins. A missing one me
 | `emil` | `emilkowalski/skills` | Animation, gestures, motion review |
 | `taste-skill` | `Leonxlnx/taste-skill` | Landing and marketing pages |
 | `unslop` | `heydamir/unslop` | Removing the generic AI look |
+
+It also uses these when present, each only when its trigger applies: `security-review` (risk-bearing changes), `engineering:testing-strategy` (large or risk-bearing work), `engineering:debug` (a check that keeps failing), and the graph-indexer plugin (changes to code other code relies on).

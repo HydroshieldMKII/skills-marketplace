@@ -69,7 +69,11 @@ Read the request and the project, then settle five things:
    Review cost scales with size on purpose. A full review of a small change
    spends more than the change is worth and reviewers start inventing findings.
 3. **Surfaces**: does the work touch UI, motion, theme (color, type, tokens),
-   or native/Expo? This decides the optional steps in Stages 3 and 4.
+   or native/Expo? Is it **risk-bearing**: auth or permissions, untrusted
+   input, secrets, money, file or network access, data migration? These
+   answers are the triggers for every optional step below. Loading a
+   specialist costs context and time, so call one only when its trigger is
+   true, once, at the step that names it.
 4. **Tooling**: which specialists are present (check your skill list and agent
    types for `egm:`, `ponytail:`, `impeccable:`, `emil:`, `taste-skill:`,
    `unslop:`).
@@ -110,6 +114,14 @@ Resolve plugin roots once, from `~/.claude/plugins/installed_plugins.json`: the
 Explore before writing. In an existing project find the patterns, helpers,
 callers and tests the change must reuse or touch. In a new project pick the
 stack: what the user named, otherwise the boring mainstream choice, logged.
+
+- **Changing code other code relies on** (existing project, graph-indexer
+  tools present): run `change_impact` on the symbols you will change and put
+  the callers and tests it names into the plan. Skip it for purely additive
+  work; there is nothing to break.
+- **Large or risk-bearing work**: run `engineering:testing-strategy` once and
+  fold its result into the acceptance criteria and the per-phase checks. For
+  a standard, low-risk feature, one check per phase is enough without it.
 
 Read `<egm-root>/resources/document_standards/feature-spec-standard.md` and
 `implementation-readiness-standard.md` first: the reviewers in Stage 2 grade
@@ -176,6 +188,9 @@ reviewers always find something, and a second round mostly finds taste.
     its non-goals; a thin plan fails review and costs a round.
 - Follow the phases in order and run each phase's check before the next. When
   the plan turns out wrong, fix `plan.md` and log it instead of drifting.
+- When a check still fails after one honest fix attempt, stop guessing and
+  run `engineering:debug`. A third blind patch usually hides the cause
+  instead of removing it.
 - Load the build-time specialist for each surface:
 
   | Surface | Specialist |
@@ -200,6 +215,10 @@ that the next step deletes is wasted work.
 1. **Code** (always): `ponytail:ponytail-review` on the whole change. Fix
    every correctness and safety finding. Apply the "not needed" findings too
    (delete, merge, inline): this is the compaction pass. Re-run the checks.
+   **Security** (risk-bearing work only): then run `security-review` on the
+   compacted change and fix what it confirms. It runs after compaction so it
+   reads the code that will ship, and it is skipped otherwise because
+   ponytail-review already covers ordinary safety.
 2. **UI** (if touched): `impeccable:impeccable` with `audit <target>` for
    accessibility, performance and responsiveness, then `critique <target>`,
    fix, then `polish <target>`. A page built with taste-skill is reviewed by
@@ -226,7 +245,9 @@ fixes were substantial.
 
 ## Stage 5 - Verify
 
-Run the full test suite and build. For UI, start the app and look at it (the
+Run the full test suite and build. If the suite is too slow to run whole and
+graph-indexer is present, run `check_changes` and the tests it names instead,
+and say so in the report. For UI, start the app and look at it (the
 `run` skill, or the project's dev server and a browser). Then walk the
 acceptance criteria in `plan.md` and mark each one pass, fail, or unverified.
 A criterion you could not check is "unverified", never "pass".
