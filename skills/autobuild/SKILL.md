@@ -1,16 +1,17 @@
 ---
 name: autobuild
 description: >
-  Build a feature or a whole new project end to end, in regular (asks you the
-  real design questions) or fast (fully autonomous) mode, through a
-  fixed pipeline of specialist skills: plan, fresh-eyes plan review (EGM),
-  minimal implementation (ponytail), code review and compaction (ponytail),
-  then design, motion and theme review (impeccable, emil, taste-skill, unslop).
-  Use whenever the user asks to implement, add or build a feature, to create,
-  scaffold or bootstrap a project or app, or says "autobuild", "build this end
-  to end", "ship this feature", "do it without asking me" - even when they do
-  not name the pipeline. Not for one-line fixes, questions, or review-only
-  requests.
+  Builds a feature or a whole new project end to end through a fixed pipeline
+  of specialist skills: plan, fresh-eyes plan review (EGM), minimal
+  implementation (ponytail), code review and compaction (ponytail), then
+  design, motion and theme review (impeccable, emil, taste-skill, unslop).
+  Runs in regular mode (forwards real design questions to the user) or fast
+  mode (fully autonomous). Use whenever the user asks to implement, add or
+  build a feature, to create, scaffold or bootstrap a project or app, or says
+  "autobuild", "build this end to end", "ship this feature", "do it without
+  asking me" - even when the pipeline is not named. Not for one-line fixes,
+  questions, or review-only requests.
+argument-hint: "[fast|regular] <what to build>"
 ---
 
 # Autobuild
@@ -49,6 +50,10 @@ one line afterwards.
 - **Stop before anything hard to undo or outward-facing**: deleting data,
   pushing, publishing, deploying, paid services, credentials. Do not commit or
   push unless the user asked.
+- **Keep the run resumable.** Long runs get compacted and this file may be
+  cut short in context. After each stage, tick it off in a `## Progress`
+  section at the top of `plan.md` with the mode and model-tiering answers. If
+  you lose track, re-read `plan.md` and this file before continuing.
 - **A missing specialist is a skipped stage, not an improvised one.** If a
   plugin below is not installed, skip its stage and say so in the report.
   Imitating a reviewer from memory gives the user false confidence.
@@ -131,6 +136,7 @@ Write `<docs dir>/plan.md`:
 
 ```markdown
 # <Feature>
+## Progress                    (mode, tiering, stages done)
 ## Problem and goal
 ## Non-goals
 ## Acceptance criteria        (each one checkable in Stage 5)

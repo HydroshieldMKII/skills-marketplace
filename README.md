@@ -9,7 +9,9 @@ Private marketplace of custom and popular LLM coding skills.
 /plugin install forge@skills-marketplace
 ```
 
-The repo is private, so the machine needs git access to it (for example `gh auth login`).
+The repo is private, so the machine needs git access to it: run `gh auth login`, then `gh auth setup-git` so background update checks can authenticate too.
+
+The plugin sets no `version`, so every push to `main` is an update. Pull it with `/plugin marketplace update skills-marketplace`.
 
 ## Skills
 
