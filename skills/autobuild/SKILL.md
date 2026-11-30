@@ -1,7 +1,8 @@
 ---
 name: autobuild
 description: >
-  Build a feature or a whole new project end to end, autonomously, through a
+  Build a feature or a whole new project end to end, in regular (asks you the
+  real design questions) or fast (fully autonomous) mode, through a
   fixed pipeline of specialist skills: plan, fresh-eyes plan review (EGM),
   minimal implementation (ponytail), code review and compaction (ponytail),
   then design, motion and theme review (impeccable, emil, taste-skill, unslop).
@@ -25,16 +26,26 @@ follow it. They are updated on their own schedule, so a copy here would rot.
 
 ## Operating contract
 
-The user wants to come back to finished, reviewed work, so run every stage
-without asking for approval between them.
+The pipeline runs in one of two modes. Take the mode from the request
+("fast", "don't ask me", "regular", "ask me"); otherwise ask at intake.
 
-- **You are the author's delegate.** Specialist skills contain human gates
-  (EGM section approvals, impeccable menus, "which option?"). Inside this
-  pipeline, take the most defensible option yourself and write it in the
-  decisions log of the plan. The log is what makes autonomy safe: the user can
-  overrule a choice in one line instead of sitting through every gate.
-- **Ask only when the answer changes what gets built** and neither the request
-  nor the code settles it. Ask once, at intake, with all questions together.
+- **Regular**: specialist skills contain human gates (EGM design choices and
+  review findings that need an author, impeccable menus, "which option?").
+  Forward each real question to the user, with the options and your
+  recommendation first, and wait. Batch questions that arrive together.
+  Forward only decisions: stage-to-stage "proceed?" checkpoints are not
+  questions, so pass through them without asking.
+- **Fast**: you are the author's delegate. At every gate and for every
+  reviewer recommendation, apply the best option yourself and never prompt.
+  In fast mode the only stops are the hard-to-undo actions below.
+
+In both modes write every choice, whoever made it, in the decisions log of the
+plan. The log is what makes fast mode safe: the user can overrule a choice in
+one line afterwards.
+
+- **Ask at intake only what changes what gets built** and neither the request
+  nor the code settles it. One batch, together with the mode and model
+  questions of Stage 0. In fast mode, assume and log instead.
 - **Stop before anything hard to undo or outward-facing**: deleting data,
   pushing, publishing, deploying, paid services, credentials. Do not commit or
   push unless the user asked.
@@ -44,7 +55,7 @@ without asking for approval between them.
 
 ## Stage 0 - Intake and sizing
 
-Read the request and the project, then settle four things:
+Read the request and the project, then settle five things:
 
 1. **Mode**: feature in an existing project, or a new project.
 2. **Size**, which decides how much pipeline to run:
@@ -63,9 +74,32 @@ Read the request and the project, then settle four things:
    types for `egm:`, `ponytail:`, `impeccable:`, `emil:`, `taste-skill:`,
    `unslop:`).
 
-Create the artifact directory `.autobuild/<feature-slug>/` in the project and
-add `.autobuild/` to `.git/info/exclude` so the artifacts stay out of the
-user's commits without editing their `.gitignore`.
+5. **Model tiering** (standard and large only): these runs are long, so ask
+   the user, in the same batch as the mode question, whether to delegate work
+   to tiered subagents. If the request already says, do not ask. If they say
+   yes, give each delegated task the cheapest tier that can do it well and
+   pass `model` and `effort` on the Agent call:
+
+   | Task | Model | Effort |
+   |---|---|---|
+   | Searching, reading, listing callers, running checks | sonnet | low |
+   | Implementing a phase the plan fully specifies, writing tests, docs | sonnet | medium |
+   | Mechanical review passes (style, structure, audit checklists) | sonnet | medium |
+   | Hard implementation: concurrency, data migration, security, tricky algorithms | opus | high |
+   | Design-level review: zoom-out, design critique, implementation readiness | opus | high |
+   | Planning, triage of findings, and orchestration | stay in the main session | - |
+
+   Judge each task on its own difficulty, not its stage: a one-file phase in
+   a large project is still a sonnet task. Escalate one tier when a cheaper
+   agent fails its check twice, rather than retrying it a third time. If the
+   user declines, run everything in the main session and let reviewer agents
+   inherit its model.
+
+**Where documents go.** Everything the pipeline generates (plan, review
+reports, and any docs the feature needs) lives in the project's documentation
+tree. If the project already has one (`docs/`, `documentation/`, an ADR or
+design-docs folder, a docs site), follow its structure and naming. Otherwise
+create `docs/<feature-slug>/`. This folder is `<docs dir>` below.
 
 Resolve plugin roots once, from `~/.claude/plugins/installed_plugins.json`: the
 `installPath` of `egm@egm` is `<egm-root>`, of `emil@emilkowalski` is
@@ -81,7 +115,7 @@ Read `<egm-root>/resources/document_standards/feature-spec-standard.md` and
 `implementation-readiness-standard.md` first: the reviewers in Stage 2 grade
 against them, so writing to them saves a review round.
 
-Write `.autobuild/<slug>/plan.md`:
+Write `<docs dir>/plan.md`:
 
 ```markdown
 # <Feature>
@@ -111,7 +145,7 @@ resume a reviewer, never review the plan yourself.
 - **Large**: read `<egm-root>/docs/claude.md`, then
   `<egm-root>/skills/egm-review/SKILL.md`, and execute it with
   `TargetFile` = the plan, `Step` = `uninterrupted`, `GoldfishContext` = the
-  files the plan names, and the line `EGM artifact directory: <artifact dir>`
+  files the plan names, and the line `EGM artifact directory: <docs dir>`
   in every reviewer task. The Skill tool refuses EGM skills by design, so read
   and follow the file. Output: `consolidated_review_report.md`.
 - **Standard**: dispatch `egm:egm-zoom-out` (standard `zoom-out-standard.md`)
@@ -119,7 +153,7 @@ resume a reviewer, never review the plan yourself.
   `implementation-readiness-standard.md`) in parallel, passing absolute paths
   to the plan and the standard. Write their findings to `plan_review.md`.
 
-Then triage every finding in the report file: **fix** it in the plan,
+Then triage every finding (regular mode: forward the ones that need an author decision; fast mode: decide them all yourself): **fix** it in the plan,
 **contest** it (wrong given the actual code, say why), or **decline** it (out
 of scope, say why). Every blocker and major is resolved in the plan before any
 code is written. Re-run at most once, only the stage that raised a blocker:
@@ -198,5 +232,5 @@ End with this structure, short enough to read in one pass:
 ## Suggestions, not applied
 ## Verification                  (criterion -> pass / fail / unverified)
 ## Skipped or not done           (missing plugins, stages skipped, risks)
-Artifacts: .autobuild/<slug>/
+Documents: <docs dir>
 ```
