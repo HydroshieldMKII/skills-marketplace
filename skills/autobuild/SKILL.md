@@ -68,12 +68,17 @@ Read the request and the project, then settle five things:
 
    | Size | Signals | Plan | Plan review |
    |---|---|---|---|
-   | trivial | one obvious change, about two files, no design choice | none | none (go to Stage 3, then Stage 4 step 1 only) |
-   | standard | one feature that fits the existing architecture | `plan.md` | two reviewers, one pass |
-   | large | new project, new subsystem, data model or API change, several components | `plan.md` | full EGM review |
+   | trivial | one obvious change, about two files, no design choice | none | none |
+   | standard | one feature that fits the existing architecture, or a small new project (a single page, a script, one service with a few routes) | `plan.md` | two reviewers, one pass |
+   | large | a new project with several components, a new subsystem, a data model or public API change | `plan.md` | full EGM review |
 
    Review cost scales with size on purpose. A full review of a small change
    spends more than the change is worth and reviewers start inventing findings.
+
+   **Trivial path**: run Stage 3, Stage 4 step 1 (plus security if
+   risk-bearing), Stage 5 and Stage 6. There is no `plan.md`, so decisions go
+   straight into the report, acceptance criteria come from the request, and
+   there is no progress file or docs folder.
 3. **Surfaces**: does the work touch UI, motion, theme (color, type, tokens),
    or native/Expo? Is it **risk-bearing**: auth or permissions, untrusted
    input, secrets, money, file or network access, data migration? These
@@ -111,9 +116,9 @@ tree. If the project already has one (`docs/`, `documentation/`, an ADR or
 design-docs folder, a docs site), follow its structure and naming. Otherwise
 create `docs/<feature-slug>/`. This folder is `<docs dir>` below.
 
-Resolve plugin roots once, from `~/.claude/plugins/installed_plugins.json`: the
-`installPath` of `egm@egm` is `<egm-root>`, of `emil@emilkowalski` is
-`<emil-root>`. Never guess a cache version.
+The first time a stage needs `<egm-root>` or `<emil-root>`, resolve it from
+`~/.claude/plugins/installed_plugins.json`: the `installPath` of `egm@egm` or
+`emil@emilkowalski`. Never guess a cache version.
 
 ## Stage 1 - Plan
 
@@ -261,7 +266,8 @@ A criterion you could not check is "unverified", never "pass".
 
 ## Stage 6 - Report
 
-End with this structure, short enough to read in one pass:
+End with this structure, short enough to read in one pass. Leave out any
+section that would be empty; a trivial change gets a few lines, not a form:
 
 ```markdown
 ## Built

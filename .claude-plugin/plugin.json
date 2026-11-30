@@ -3,31 +3,5 @@
   "description": "Custom skills. autobuild: plan, review, implement and polish a feature or new project through a pipeline of specialist skills.",
   "author": {
     "name": "HydroshieldMKII"
-  },
-  "dependencies": [
-    {
-      "name": "egm",
-      "marketplace": "egm"
-    },
-    {
-      "name": "ponytail",
-      "marketplace": "ponytail"
-    },
-    {
-      "name": "impeccable",
-      "marketplace": "impeccable"
-    },
-    {
-      "name": "emil",
-      "marketplace": "emilkowalski"
-    },
-    {
-      "name": "taste-skill",
-      "marketplace": "taste-skill"
-    },
-    {
-      "name": "unslop",
-      "marketplace": "heydamir"
-    }
-  ]
+  }
 }

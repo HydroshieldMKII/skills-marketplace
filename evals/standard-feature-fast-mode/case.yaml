@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: standard-feature-fast-mode
+expected_outcome: |
+  A standard-size, risk-bearing run in fast mode: a plan in docs/, one pass of two plan reviewers,
+  a minimal implementation with passing tests, a code review, a security review of the input handling,
+  and the final report. The user is never prompted.
+context:
+  scaffold_script: place-files.sh

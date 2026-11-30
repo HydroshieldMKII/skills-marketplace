@@ -36,9 +36,9 @@ autobuild only orchestrates; the work is done by these plugins. A missing one me
 
 It also uses these when present, each only when its trigger applies: `security-review` (risk-bearing changes), `engineering:testing-strategy` (large or risk-bearing work), `engineering:debug` (a check that keeps failing), and the graph-indexer plugin (changes to code other code relies on).
 
-## Dependencies
+## Recommended plugins
 
-`forge` declares the six plugins above as dependencies, so add their marketplaces before installing it:
+Install the six plugins above for the full pipeline. They are not declared as hard dependencies: a plugin with an unresolvable dependency fails to load without an error, and autobuild already skips any stage whose plugin is missing.
 
 ```
 /plugin marketplace add google/elephant-goldfish-model
@@ -51,5 +51,6 @@ It also uses these when present, each only when its trigger applies: `security-r
 
 ## Tests
 
-`skills/autobuild/evals/` holds three test cases. With Claude Code 2.1.269 or later, from `skills/autobuild`:
-`claude plugin eval . --allow-tools Write,Edit,Bash,Agent --scaffold`. These are real, billed runs.
+`evals/` holds three test cases for autobuild. With Claude Code 2.1.269 or later, from the repo root:
+`claude plugin eval . --scaffold --allow-tools Write Edit Bash Agent`. These are real, billed runs.
+On Windows the CLI refuses cases that grant a shell (no sandbox), so run `standard-feature-fast-mode` by hand or on macOS/Linux.
