@@ -1,6 +1,6 @@
-# skills-marketplace
+# forge
 
-Private marketplace of custom and popular LLM coding skills.
+A private Claude Code marketplace of custom skills.
 
 ## Install
 
@@ -9,36 +9,33 @@ Private marketplace of custom and popular LLM coding skills.
 /plugin install forge@skills-marketplace
 ```
 
-The repo is private, so the machine needs git access to it: run `gh auth login`, then `gh auth setup-git` so background update checks can authenticate too.
-
-The plugin sets no `version`, so every push to `main` is an update. Pull it with `/plugin marketplace update skills-marketplace`.
+Requires git access to this private repo (`gh auth login && gh auth setup-git`). Update with `/plugin marketplace update skills-marketplace`.
 
 ## Skills
 
-| Skill | What it does |
-|---|---|
-| `forge:autobuild` | Run it by typing `/forge:autobuild [fast or regular] <what to build>`; it does not start on its own. Builds a feature or a new project autonomously: plan, fresh-eyes plan review, implementation, code review and compaction, then design, motion and theme review. |
+### `/forge:autobuild [fast|regular] <task>`
 
-To add a skill, create `skills/<name>/SKILL.md`. It is picked up automatically.
+Builds a feature or a new project end to end:
 
-## Plugins autobuild relies on
+**plan → plan review → implement → code review → design review → verify → report**
 
-autobuild only orchestrates; the work is done by these plugins. A missing one means its stage is skipped and reported.
-
-| Plugin | Marketplace repo | Used for |
-|---|---|---|
-| `egm` | `google/elephant-goldfish-model` | Plan standards and fresh-eyes plan review |
-| `ponytail` | `DietrichGebert/ponytail` | Minimal implementation, code review, compaction |
-| `impeccable` | `pbakaus/impeccable` | UI planning, audit, critique, polish |
-| `emil` | `emilkowalski/skills` | Animation, gestures, motion review |
-| `taste-skill` | `Leonxlnx/taste-skill` | Landing and marketing pages |
-| `unslop` | `heydamir/unslop` | Removing the generic AI look |
-
-It also uses these when present, each only when its trigger applies: `security-review` (risk-bearing changes), `engineering:testing-strategy` (large or risk-bearing work), `engineering:debug` (a check that keeps failing), and the graph-indexer plugin (changes to code other code relies on).
+- **regular** forwards real design questions to you. **fast** decides everything and logs each choice.
+- Pipeline depth scales with task size, and every optional step runs only when its trigger applies.
+- Optional sonnet/opus agent tiering, with parallel agents scheduled from the plan's dependencies.
+- Plans and review reports go to the project's `docs/` folder.
 
 ## Recommended plugins
 
-Install the six plugins above for the full pipeline. They are not declared as hard dependencies: a plugin with an unresolvable dependency fails to load without an error, and autobuild already skips any stage whose plugin is missing.
+autobuild orchestrates these plugins. If one is missing, its stage is skipped and reported.
+
+| Plugin | Role |
+|---|---|
+| [egm](https://github.com/google/elephant-goldfish-model) | Plan standards and fresh-eyes plan review |
+| [ponytail](https://github.com/DietrichGebert/ponytail) | Minimal code, code review, compaction |
+| [impeccable](https://github.com/pbakaus/impeccable) | UI design, audit, polish |
+| [emil](https://github.com/emilkowalski/skills) | Animation and motion review |
+| [taste-skill](https://github.com/Leonxlnx/taste-skill) | Landing and marketing pages |
+| [unslop](https://github.com/heydamir/unslop) | Removes the generic AI look |
 
 ```
 /plugin marketplace add google/elephant-goldfish-model
@@ -47,10 +44,21 @@ Install the six plugins above for the full pipeline. They are not declared as ha
 /plugin marketplace add emilkowalski/skills
 /plugin marketplace add Leonxlnx/taste-skill
 /plugin marketplace add heydamir/unslop
+/plugin install egm@egm
+/plugin install ponytail@ponytail
+/plugin install impeccable@impeccable
+/plugin install emil@emilkowalski
+/plugin install taste-skill@taste-skill
+/plugin install unslop@heydamir
 ```
 
-## Tests
+## Development
 
-`evals/` holds three test cases for autobuild. With Claude Code 2.1.269 or later, from the repo root:
-`claude plugin eval . --scaffold --allow-tools Write Edit Bash Agent`. These are real, billed runs.
-On Windows the CLI refuses cases that grant a shell (no sandbox), so run `standard-feature-fast-mode` by hand or on macOS/Linux.
+Add a skill at `skills/<name>/SKILL.md`. It is picked up automatically.
+
+```
+claude plugin validate .
+claude plugin eval . --scaffold --allow-tools Write Edit Bash Agent
+```
+
+Evals are real, billed runs. On Windows, cases that need a shell are refused, because shell tools can't be sandboxed there.
