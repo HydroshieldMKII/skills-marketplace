@@ -62,7 +62,9 @@ Cline cannot choose a model per subagent. Still ask the delegation question,
 without the model part; a yes turns delegation on and every Delegation rule
 in SKILL.md applies, with `spawn_agent` and the session's model for every
 agent. Without the Agent tool's worktree isolation, use `git worktree add`
-when the user allowed commits.
+when the user allowed commits. A finished agent cannot be continued, so
+have a prep agent write its notes to a file and hand that file to the
+builder.
 
 Approving a `spawn_agent` call approves everything that subagent does, so
 give each agent exact files and the operating contract in its brief.

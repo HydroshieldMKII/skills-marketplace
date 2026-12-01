@@ -61,7 +61,8 @@ one line afterwards.
   that does not depend on it starts alongside it.
 
   You may do a task yourself only when it is quick: a few tool calls with a
-  known outcome, such as a one-line fix, removing a debug line, or a merge.
+  known outcome, such as a one-line fix, removing a debug line, a merge, or
+  running tests in the background.
   Even then, dispatch every ready agent first. If a quick task grows into
   investigation, stop and hand it to an agent with what you found. See
   Stage 3, Delegation.
@@ -126,15 +127,20 @@ Read the request and the project, then settle five things:
 
    | Task | Model | Effort |
    |---|---|---|
-   | Running a known command and reporting its output (tests, build, benchmark), collecting file lists or logs | haiku | low |
+   | Running a known command (tests, build, benchmark, collecting logs) | no agent: run it yourself in the background, output to a file | - |
    | A mechanical edit spelled out exactly: rename, remove a debug line, bump a value | haiku | low |
    | Searching or reading that needs judgement: finding callers, locating where behaviour lives | sonnet | low |
    | Implementing a phase the plan fully specifies, writing tests, docs | sonnet | medium |
    | Mechanical review passes (style, structure, audit checklists) | sonnet | medium |
    | Hard implementation: concurrency, data migration, security, tricky algorithms | opus | high |
-   | Debugging a failing check or performance regression: find the root cause, then fix | opus | high |
-   | Design-level review: zoom-out, design critique, implementation readiness | opus | high |
+   | Debugging a failing check or performance regression: find the root cause, then fix | sonnet (opus after it fails) | high |
+   | Design-level review: zoom-out, design critique, implementation readiness | opus for large work, sonnet for standard | high |
    | Planning, triage of findings, and orchestration | stay in the main session | - |
+
+   Every agent pays a fresh start before it does anything: system prompt,
+   tools, plugin hooks, and reading the files again. So give small jobs on
+   the same files to one agent, and never start an agent for what one
+   command does.
 
    Judge each task on its own difficulty, not its stage: a one-file phase in
    a large project is still a sonnet task. Haiku fits only work with no
@@ -216,10 +222,13 @@ resume a reviewer, never review the plan yourself.
   `TargetFile` = the plan, `Step` = `uninterrupted`, `GoldfishContext` = the
   files the plan names, and the line `EGM artifact directory: <docs dir>`
   in every reviewer task. The Skill tool refuses EGM skills by design, so read
-  and follow the file. Output: `consolidated_review_report.md`.
+  and follow the file. Output: `consolidated_review_report.md`. Pass `model`
+  on every reviewer: opus for zoom-out, design and implementation readiness,
+  sonnet for the others. `GoldfishContext` holds the files the plan changes,
+  not every file it mentions; reviewers open the rest themselves.
 - **Standard**: dispatch `egm:egm-zoom-out` (standard `zoom-out-standard.md`)
   and `egm:egm-implementation-readiness` (standard
-  `implementation-readiness-standard.md`) in parallel, passing absolute paths
+  `implementation-readiness-standard.md`) in parallel on sonnet, passing absolute paths
   to the plan and the standard. Write their findings to `plan_review.md`.
 
 Then triage every finding. In regular mode, forward the ones that need an
@@ -242,8 +251,8 @@ reports, or a new task appears:
 ```markdown
 | Task | Kind | Status | Blocked by | Agent (tier) | Worktree / branch |
 |---|---|---|---|---|---|
-| P1 fix slow sync job | debug | running | - | opus/high | wt-p1 |
-| P1 regression runs | check | ready | - | haiku/low | wt-p1-check |
+| P1 fix slow sync job | debug | running | - | sonnet/high | wt-p1 |
+| P1 regression runs | check | ready | - | background (you) | wt-p1-check |
 | P3 prep notes | prep | running | - | sonnet/medium | - |
 | P3 implement | build | blocked | P1 merge (needs its code) | - | - |
 ```
@@ -259,11 +268,16 @@ split off the parts that can start before its blocker clears, each as its
 own row:
 
 - **Check runs**: test suites, builds and benchmarks that need only code
-  that already exists, run from a separate checkout so they don't touch a
-  writer's tree.
-- **Prep**: read-only research for a blocked task. Its output is
-  file-and-line implementation notes, so the build agent starts with a
-  precise brief the moment the blocker clears.
+  that already exists. Run them yourself in the background from a separate
+  checkout, so they don't touch a writer's tree.
+- **Prep**: read-only research for a blocked task, only when it is next in
+  line (its blocker should clear within the next result or two) and needs
+  real research before work can start. When the blocker clears, continue
+  that same agent as the builder (SendMessage) instead of starting a fresh
+  one, so the reading is not paid twice; if the build needs its own
+  worktree, start the prep agent in it and have it rebase after the merge.
+  Never prep tasks further down the queue: the notes go stale, and a build
+  agent reads what it needs anyway.
 - **Order-only blocks**: an order the user states ("finish A and merge it,
   then B") is the order things merge, not the order work starts, unless
   they say B needs A's code. If B's files don't overlap A's, B starts now:
@@ -281,10 +295,11 @@ an agent finishes:
    share the remaining slots. Pick each agent's tier from the Stage 0
    table. Never wait for a whole batch.
 3. **Idle check.** If a slot is still free while any task is blocked, look
-   at each blocked row and ask what part of it can start now. Add that part
-   as a row and dispatch it. Stop only when every slot is full, or when
-   nothing left can start without the blocker; then say on the board what
-   you are waiting for.
+   at each blocked row and ask what part of it can start now: real work
+   only, under the rules above. Add that part as a row and dispatch it.
+   Stop when every slot is full, or when nothing left can start without
+   the blocker; then say on the board what you are waiting for. An empty
+   slot costs nothing; an agent whose work is redone later costs twice.
 4. **While agents run**, read results as they arrive, triage them, and write
    the next briefs. Only a quick task (see the operating contract) may fill
    the wait, and never one that could stop you from dispatching the moment
@@ -312,8 +327,11 @@ is right only after the idle check finds nothing else that can start.
 - how to decide: a subagent cannot ask the user. In fast mode it makes
   the call and reports it. In regular mode it stops at any choice the plan
   does not settle and reports the question back, and you forward it;
-- what to report back: what changed, the check output, every decision it
-  made (you add them to the decisions log), and anything it could not do.
+- what to report back, in about 150 words: what changed, whether the check
+  passed (only the failing lines if not), every decision it made (you add
+  them to the decisions log), and anything it could not do. Anything longer
+  goes in a file whose path it reports: every report stays in your context
+  for the rest of the run.
 
 With delegation off, keep the same board and work through it one task at a
 time in the main session.
@@ -339,7 +357,8 @@ time in the main session.
 - Run each phase's check before anything that depends on it. When the plan
   turns out wrong, fix `plan.md` and log it instead of drifting.
 - When a check still fails after one honest fix attempt, stop guessing.
-  With delegation on, dispatch a debugging agent (opus, high) whose brief
+  With delegation on, dispatch a debugging agent (sonnet, high; opus if it
+  fails) whose brief
   says to use `engineering:debug`; with it off, run that skill yourself. A
   third blind patch usually hides the cause instead of removing it.
 - Load the build-time specialist for each surface:
