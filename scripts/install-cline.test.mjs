@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installSkills, skillName } from "./install-cline.mjs";
+import { installSkills, pruneSources, skillName } from "./install-cline.mjs";
 
 test("reads the frontmatter name, which may differ from the folder", () => {
   assert.equal(skillName("---\nname: design-taste-frontend\ndescription: x\n---\nbody"), "design-taste-frontend");
@@ -78,4 +78,20 @@ test("removes nothing after an unclean or empty read", () => {
   const owned2 = new Map([["mine", "b"]]);
   assert.deepEqual(installSkills(empty, to2, owned2, "b"), []);
   assert.ok(existsSync(join(to2, "mine")) && owned2.has("mine"));
+});
+
+test("takes only the listed skill folders, and drops the skills of a removed source", () => {
+  const [from, to] = dirs();
+  skill(from, "debug", "x");
+  skill(from, "standup", "x");
+  skill(to, "animate", "from a removed source");
+  skill(to, "legacy", "source unknown");
+
+  const owned = new Map([["animate", "emil"], ["legacy", null]]);
+  assert.deepEqual(installSkills(from, to, owned, "engineering", ["debug"]), ["debug"]);
+  assert.ok(!existsSync(join(to, "standup")));
+
+  pruneSources(to, owned, ["forge", "engineering"]);
+  assert.ok(!existsSync(join(to, "animate")) && existsSync(join(to, "legacy")));
+  assert.deepEqual([...owned.keys()].sort(), ["debug", "legacy"]);
 });

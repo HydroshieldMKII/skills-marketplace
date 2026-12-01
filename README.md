@@ -48,8 +48,7 @@ autobuild orchestrates these plugins. If one is missing, its stage is skipped an
 |---|---|
 | [egm](https://github.com/google/elephant-goldfish-model) | Plan standards and fresh-eyes plan review |
 | [ponytail](https://github.com/DietrichGebert/ponytail) | Minimal code, code review, compaction |
-| [impeccable](https://github.com/pbakaus/impeccable) | UI design, audit, polish |
-| [emil](https://github.com/emilkowalski/skills) | Animation and motion review |
+| [impeccable](https://github.com/pbakaus/impeccable) | UI design, motion, audit, polish |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | Landing and marketing pages |
 | [unslop](https://github.com/heydamir/unslop) | Removes the generic AI look |
 
@@ -59,16 +58,23 @@ In Claude Code, install them with the commands below. In Cline, the install scri
 /plugin marketplace add google/elephant-goldfish-model
 /plugin marketplace add DietrichGebert/ponytail
 /plugin marketplace add pbakaus/impeccable
-/plugin marketplace add emilkowalski/skills
 /plugin marketplace add Leonxlnx/taste-skill
 /plugin marketplace add heydamir/unslop
 /plugin install egm@egm
 /plugin install ponytail@ponytail
 /plugin install impeccable@impeccable
-/plugin install emil@emilkowalski
 /plugin install taste-skill@taste-skill
 /plugin install unslop@heydamir
 ```
+
+autobuild also uses these when they are present. They come from the Claude plugin directory or with Claude Code, not from the commands above. In Cline, the install script fetches the engineering and theme-factory skills:
+
+| Plugin | Role |
+|---|---|
+| [engineering](https://github.com/anthropics/knowledge-work-plugins) | Test strategy for large work, root-cause debugging |
+| [graph-indexer](https://github.com/maquinatech/graph-indexer) | Change impact before planning, picking the tests to run |
+| `anthropic-skills:theme-factory` | Theme for a standalone deck, doc or page |
+| `security-review` (built in) | Security review of risk-bearing changes |
 
 ## Development
 

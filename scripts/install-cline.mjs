@@ -7,14 +7,16 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// name -> [GitHub repo, folder holding its skills]. egm is read in place by autobuild, so nothing is copied.
+// name -> [GitHub repo, folder holding its skills, the only skill folders to take (default: all)].
+// egm is read in place by autobuild, so nothing is copied.
 const specialists = {
   egm: ["google/elephant-goldfish-model", null],
   ponytail: ["DietrichGebert/ponytail", "skills"],
   impeccable: ["pbakaus/impeccable", ".agents/skills"], // its host-neutral build
-  emil: ["emilkowalski/skills", "skills"],
   "taste-skill": ["Leonxlnx/taste-skill", "skills"],
   unslop: ["heydamir/unslop", "skills"],
+  engineering: ["anthropics/knowledge-work-plugins", "engineering/skills", ["debug", "testing-strategy"]],
+  "anthropic-skills": ["anthropics/skills", "skills", ["theme-factory"]],
 };
 
 // Cline requires a skill's folder name to equal its frontmatter name.
@@ -29,13 +31,13 @@ export function skillName(skillMd) {
 // made themselves is skipped, never deleted. A name another source already owns is skipped,
 // and this source's skills that are gone upstream are removed, but only after a clean read
 // that found at least one skill. Entries with a null source are never removed.
-export function installSkills(fromDir, toDir, owned, source) {
+export function installSkills(fromDir, toDir, owned, source, only) {
   const installed = [];
   if (!existsSync(fromDir)) return installed;
   let clean = true;
   for (const entry of readdirSync(fromDir, { withFileTypes: true })) {
     const skillMd = join(fromDir, entry.name, "SKILL.md");
-    if (!existsSync(skillMd)) continue;
+    if (!existsSync(skillMd) || (only && !only.includes(entry.name))) continue;
     const name = entry.isDirectory() && skillName(readFileSync(skillMd, "utf8"));
     if (!name) {
       console.warn(`  skipped ${source}/${entry.name}: not a folder, or no name in SKILL.md`);
@@ -67,6 +69,16 @@ export function installSkills(fromDir, toDir, owned, source) {
   return installed;
 }
 
+// Removes the skills of a source forge no longer installs. Entries with a null source are kept.
+export function pruneSources(toDir, owned, sources) {
+  for (const [name, owner] of owned) {
+    if (!owner || sources.includes(owner)) continue;
+    rmSync(join(toDir, name), { recursive: true, force: true });
+    owned.delete(name);
+    console.log(`  removed ${name}: forge no longer installs ${owner}`);
+  }
+}
+
 function main() {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
   const clineDir = join(homedir(), ".cline");
@@ -87,7 +99,9 @@ function main() {
 
   console.log(`forge: ${installSkills(join(repoRoot, "skills"), skillsDir, owned, "forge").length} skill(s)`);
 
-  for (const [name, [repo, skillsSubdir]] of Object.entries(specialists)) {
+  pruneSources(skillsDir, owned, ["forge", ...Object.keys(specialists)]);
+
+  for (const [name, [repo, skillsSubdir, only]] of Object.entries(specialists)) {
     const dest = join(vendorDir, name);
     try {
       if (existsSync(join(dest, ".git"))) {
@@ -102,7 +116,7 @@ function main() {
       continue;
     }
     const n = skillsSubdir
-      ? `${installSkills(join(dest, skillsSubdir), skillsDir, owned, name).length} skill(s)`
+      ? `${installSkills(join(dest, skillsSubdir), skillsDir, owned, name, only).length} skill(s)`
       : "read in place";
     console.log(`${name}: ${n}`);
   }

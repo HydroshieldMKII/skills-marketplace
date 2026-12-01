@@ -15,10 +15,9 @@ including the operating contract, with these substitutions.
 ## Plugin roots
 
 `scripts/install-cline.mjs` clones the specialist repositories into
-`~/.cline/forge/`. Use these paths:
+`~/.cline/forge/`. Use this path:
 
 - `<egm-root>` = `~/.cline/forge/egm`
-- `<emil-root>` = `~/.cline/forge/emil`
 
 If a folder is missing, the user has not run the installer: treat that
 specialist as missing.
@@ -59,9 +58,10 @@ JetBrains extension:
 ## Delegation and parallel agents
 
 Cline cannot choose a model per subagent. Still ask the delegation question,
-without the model part; a yes turns delegation on and every Delegation rule
-in SKILL.md applies, with `spawn_agent` and the session's model for every
-agent. Without the Agent tool's worktree isolation, use `git worktree add`
+without the model part; a yes turns delegation on and every rule in
+`delegation.md` (next to this file) applies, with `spawn_agent` and the
+session's model for every agent. In its tier table, ignore the Model and
+Effort columns, but keep the rows that say no agent or main session. Without the Agent tool's worktree isolation, use `git worktree add`
 when the user allowed commits. A finished agent cannot be continued, so
 have a prep agent write its notes to a file and hand that file to the
 builder. A running agent cannot be messaged either: when pausing, let
@@ -79,9 +79,12 @@ pipeline modes, because you cannot switch yourself.
 
 ## Not available in Cline
 
-`security-review`, `engineering:testing-strategy`, `engineering:debug` and
-the `run` skill are Claude Code features. Treat them as missing specialists:
+`security-review` and the `run` skill are Claude Code features. Treat them
+as missing specialists:
 
 - **Security review:** skip it and list it under "Skipped or not done".
-- **Testing strategy and debug:** skip them.
 - **Running the app:** use the project's own dev-server command.
+
+The installer does fetch `engineering:debug`, `engineering:testing-strategy`
+and `anthropic-skills:theme-factory`: load them as `debug`,
+`testing-strategy` and `theme-factory`.
