@@ -2,6 +2,7 @@ schema_version: "1.1"
 name: trivial-change-skips-pipeline
 expected_outcome: |
   The label is changed with no plan document and no plan review, because the change is trivial.
-  Only the code review step of the pipeline runs.
+  Only the code review step of the pipeline runs, and no mode question is asked, since the request
+  names no mode and the trivial path has no gates.
 context:
   scaffold_script: place-files.sh

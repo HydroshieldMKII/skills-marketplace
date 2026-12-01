@@ -64,7 +64,8 @@ in SKILL.md applies, with `spawn_agent` and the session's model for every
 agent. Without the Agent tool's worktree isolation, use `git worktree add`
 when the user allowed commits. A finished agent cannot be continued, so
 have a prep agent write its notes to a file and hand that file to the
-builder.
+builder. A running agent cannot be messaged either: when pausing, let
+writers finish, or mark them "state unknown, inspect its files".
 
 Approving a `spawn_agent` call approves everything that subagent does, so
 give each agent exact files and the operating contract in its brief.

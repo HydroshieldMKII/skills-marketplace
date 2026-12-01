@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { installSkills, skillName } from "./install-cline.mjs";
@@ -15,24 +15,67 @@ test("returns undefined without a name or frontmatter", () => {
   assert.equal(skillName("# no frontmatter\nname: x"), undefined);
 });
 
-test("never replaces a skill the user made, but updates its own", () => {
+const skill = (dir, name, body) => {
+  mkdirSync(join(dir, name), { recursive: true });
+  writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\n---\n${body}`);
+};
+const dirs = () => {
   const root = mkdtempSync(join(tmpdir(), "forge-install-"));
-  const from = join(root, "from");
-  const to = join(root, "to");
-  const skill = (dir, name, body) => {
-    mkdirSync(join(dir, name), { recursive: true });
-    writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\n---\n${body}`);
-  };
+  return [join(root, "from"), join(root, "to")];
+};
+
+test("never replaces a skill the user made, but updates its own", () => {
+  const [from, to] = dirs();
   skill(from, "animate", "new");
   skill(from, "review", "new");
   skill(to, "animate", "mine");
   skill(to, "review", "old");
 
-  const owned = new Set(["review"]);
+  const owned = new Map([["review", null]]); // saved by an older install, source unknown
   const installed = installSkills(from, to, owned, "test");
 
   assert.deepEqual(installed, ["review"]);
   assert.match(readFileSync(join(to, "animate", "SKILL.md"), "utf8"), /mine/);
   assert.match(readFileSync(join(to, "review", "SKILL.md"), "utf8"), /new/);
   assert.ok(!owned.has("animate"));
+  assert.equal(owned.get("review"), "test");
+});
+
+test("removes its skills that are gone upstream, and never lets two sources share a name", () => {
+  const [from, to] = dirs();
+  skill(from, "review", "from b");
+  skill(from, "fresh", "from b");
+  skill(to, "review", "from a");
+  skill(to, "old", "stale");
+  skill(to, "kept", "other source");
+
+  skill(to, "legacy", "source unknown");
+
+  const owned = new Map([["review", "a"], ["old", "b"], ["kept", "c"], ["legacy", null]]);
+  const installed = installSkills(from, to, owned, "b");
+
+  assert.deepEqual(installed, ["fresh"]);
+  assert.match(readFileSync(join(to, "review", "SKILL.md"), "utf8"), /from a/);
+  assert.ok(!existsSync(join(to, "old")));
+  assert.ok(existsSync(join(to, "kept")) && existsSync(join(to, "legacy")));
+  assert.deepEqual([...owned.keys()].sort(), ["fresh", "kept", "legacy", "review"]);
+});
+
+test("removes nothing after an unclean or empty read", () => {
+  const [from, to] = dirs();
+  skill(from, "good", "x");
+  mkdirSync(join(from, "broken"));
+  writeFileSync(join(from, "broken", "SKILL.md"), "no frontmatter");
+  skill(to, "broken", "installed earlier");
+
+  const owned = new Map([["broken", "b"]]);
+  assert.deepEqual(installSkills(from, to, owned, "b"), ["good"]);
+  assert.ok(existsSync(join(to, "broken")));
+
+  const [empty, to2] = dirs();
+  mkdirSync(empty, { recursive: true });
+  skill(to2, "mine", "x");
+  const owned2 = new Map([["mine", "b"]]);
+  assert.deepEqual(installSkills(empty, to2, owned2, "b"), []);
+  assert.ok(existsSync(join(to2, "mine")) && owned2.has("mine"));
 });

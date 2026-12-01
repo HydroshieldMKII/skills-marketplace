@@ -1,16 +1,10 @@
 ---
 name: autobuild
 description: >
-  Builds a feature or a whole new project end to end through a fixed pipeline
-  of specialist skills: plan, fresh-eyes plan review (EGM), minimal
-  implementation (ponytail), code review and compaction (ponytail), then
-  design, motion and theme review (impeccable, emil, taste-skill, unslop).
-  Runs in regular mode (forwards real design questions to the user) or fast
-  mode (fully autonomous). Use whenever the user asks to implement, add or
-  build a feature, to create, scaffold or bootstrap a project or app, or says
-  "autobuild", "build this end to end", "ship this feature", "do it without
-  asking me" - even when the pipeline is not named. Not for one-line fixes,
-  questions, or review-only requests.
+  Builds a feature or a new project end to end: plan, fresh-eyes plan review
+  (EGM), minimal implementation and code review (ponytail), then design,
+  motion and theme review. Regular mode forwards design questions to the
+  user; fast mode decides and logs every choice.
 argument-hint: "[fast|regular] <what to build>"
 disable-model-invocation: true
 ---
@@ -32,7 +26,8 @@ file names Claude Code tools and plugins; that file maps each one to Cline.
 ## Operating contract
 
 The pipeline runs in one of two modes. Take the mode from the request
-("fast", "don't ask me", "regular", "ask me"); otherwise ask at intake.
+("fast", "don't ask me", "regular", "ask me"); otherwise ask at intake,
+unless the work is trivial: that path has no gates, so run it as fast.
 
 - **Regular**: specialist skills contain human gates (EGM design choices and
   review findings that need an author, impeccable menus, "which option?").
@@ -45,26 +40,14 @@ The pipeline runs in one of two modes. Take the mode from the request
   In fast mode the only stops are the hard-to-undo actions below.
 
 In both modes write every choice, whoever made it, in the decisions log of the
-plan. The log is what makes fast mode safe: the user can overrule a choice in
+plan (for a handed-in plan, in `progress.md`; for a trivial change, in the
+report; see Stage 0). The log is what makes fast mode safe: the user can overrule a choice in
 one line afterwards.
 
 - **Ask at intake only what changes what gets built** and neither the request
   nor the code settles it. One batch, together with the mode and
   delegation questions of Stage 0. In fast mode, assume and log instead.
-- **With delegation on, you orchestrate and delegate the work.** The main
-  session plans, writes briefs, dispatches, triages results, merges and
-  verifies. Anything open-ended goes to an agent: implementing, debugging,
-  investigating, instrumenting, profiling. "I already have the context" is
-  not an exception: put that context in the brief. That costs far less than
-  the main model doing the work, and keeps you free to run everything else
-  in parallel. A task that blocks others gets an agent first, and every task
-  that does not depend on it starts alongside it.
-
-  You may do a task yourself only when it is quick: a few tool calls with a
-  known outcome, such as a one-line fix, removing a debug line, a merge, or
-  running tests in the background.
-  Even then, dispatch every ready agent first. If a quick task grows into
-  investigation, stop and hand it to an agent with what you found. See
+- **With delegation on, you orchestrate and agents do the work**: see
   Stage 3, Delegation.
 - **Never commit, push or open a pull request**, unless the user's own
   request for this run explicitly allows it. Then do exactly what they
@@ -84,6 +67,18 @@ one line afterwards.
   `plan.md` and this file before continuing. Re-read Stages 5 and 6 before
   you verify: in a long run they are the first part of this file to drop
   out of context.
+- **Pausing** a standard or large run (the user says stop, or a usage
+  limit cuts the run; then do this on your next turn). Message each running writer (SendMessage) to stop
+  and report the files it touched, its state and its next step; if the user
+  allowed commits, it also commits its work as WIP on its own branch. On
+  the task board (before Stage 3: in the PAUSED note), set running reviews,
+  searches and prep to "ready, re-run from scratch" and ignore their late
+  output. Above the
+  task board in `progress.md`, add a PAUSED note naming every branch,
+  worktree and untracked file the run made, and what each writer reported
+  (an unreachable agent: "state unknown, inspect its files"). To resume,
+  read that note and each branch's last commit before dispatching
+  anything, then delete the note.
 - **A missing specialist is a skipped stage, not an improvised one.** If a
   plugin below is not installed, skip its stage and say so in the report.
   Imitating a reviewer from memory gives the user false confidence.
@@ -116,7 +111,7 @@ Read the request and the project, then settle five things:
    true, once, at the step that names it.
 4. **Tooling**: which specialists are present (check your skill list and agent
    types for `egm:`, `ponytail:`, `impeccable:`, `emil:`, `taste-skill:`,
-   `unslop:`).
+   `unslop:`, `engineering:`, `anthropic-skills:` and `security-review`).
 
 5. **Delegation and model tiering** (standard and large only): these runs
    are long, so ask the user, in the same batch as the mode question, whether
@@ -127,14 +122,15 @@ Read the request and the project, then settle five things:
 
    | Task | Model | Effort |
    |---|---|---|
-   | Running a known command (tests, build, benchmark, collecting logs) | no agent: run it yourself in the background, output to a file | - |
+   | Running a known command (tests, build, benchmark, collecting logs) | no agent: run it yourself in the background, output to a file, and read only the summary lines. A slow or noisy suite is not a reason for an agent | - |
+   | A check run that needs more setup than one command (start a server, load a world) | haiku if the steps are spelled out, else sonnet | low |
    | A mechanical edit spelled out exactly: rename, remove a debug line, bump a value | haiku | low |
    | Searching or reading that needs judgement: finding callers, locating where behaviour lives | sonnet | low |
    | Implementing a phase the plan fully specifies, writing tests, docs | sonnet | medium |
    | Mechanical review passes (style, structure, audit checklists) | sonnet | medium |
    | Hard implementation: concurrency, data migration, security, tricky algorithms | opus | high |
    | Debugging a failing check or performance regression: find the root cause, then fix | sonnet (opus after it fails) | high |
-   | Design-level review: zoom-out, design critique, implementation readiness | opus for large work, sonnet for standard | high |
+   | Plan review (Stage 2) | opus for zoom-out, design and readiness in the full EGM review of large work; sonnet for every standard-depth review, including a large run's plan changes | high |
    | Planning, triage of findings, and orchestration | stay in the main session | - |
 
    Every agent pays a fresh start before it does anything: system prompt,
@@ -147,14 +143,26 @@ Read the request and the project, then settle five things:
    decisions in it; if the brief would have to say "figure out", "decide" or
    "investigate", it is a sonnet task at least. Escalate one tier (haiku,
    sonnet, opus) when an agent fails its check twice, rather than retrying it
-   a third time. If the user declines, run everything in the main session
+   a third time; a debugging agent escalates after one failure, because it
+   already follows a failed fix. When opus also fails, or a debugging pass
+   finds no cause, mark the task failed on the board, carry on with what
+   does not depend on it, and report it (in regular mode, ask the user).
+   If the user declines, run everything in the main session
    and let reviewer agents inherit its model. Large work without delegation
    is slow and expensive, so when the user has not said, recommend yes.
 
 **Resuming or given a plan.** When the user hands you an existing plan, a
-handoff or a design doc, it is `plan.md`: do not rewrite or re-review it.
-Review only the changes you make to it (Stage 2, standard depth), then go
-straight to Stage 3 and dispatch.
+handoff or a design doc, it is `plan.md`: wherever this file says `plan.md`,
+read that document, and `<docs dir>` is its folder. Size it by the work it
+describes, and ask the Stage 0 questions as usual. Do not rewrite or
+re-review it. Whatever it lacks (a decisions log, acceptance criteria,
+`Depends on:` and `Files:` lines) you derive from it into `progress.md`,
+not into the plan; that is not a design change. Review only the changes
+you make to its design (Stage 2, standard depth), then go straight to
+Stage 3 and dispatch.
+Briefs, prep notes and task splits written from a reviewed plan are not
+design changes and get no review; a brief that changes the approach, an
+interface or the data model does.
 
 **Where documents go.** Everything the pipeline generates (plan, review
 reports, and any docs the feature needs) lives in the project's documentation
@@ -222,13 +230,14 @@ resume a reviewer, never review the plan yourself.
   `TargetFile` = the plan, `Step` = `uninterrupted`, `GoldfishContext` = the
   files the plan names, and the line `EGM artifact directory: <docs dir>`
   in every reviewer task. The Skill tool refuses EGM skills by design, so read
-  and follow the file. Output: `consolidated_review_report.md`. Pass `model`
-  on every reviewer: opus for zoom-out, design and implementation readiness,
+  and follow the file. Output: `consolidated_review_report.md`. With
+  delegation on, pass `model` on every reviewer: opus for zoom-out, design and implementation readiness,
   sonnet for the others. `GoldfishContext` holds the files the plan changes,
   not every file it mentions; reviewers open the rest themselves.
 - **Standard**: dispatch `egm:egm-zoom-out` (standard `zoom-out-standard.md`)
   and `egm:egm-implementation-readiness` (standard
-  `implementation-readiness-standard.md`) in parallel on sonnet, passing absolute paths
+  `implementation-readiness-standard.md`) in parallel (on sonnet with
+  delegation on; otherwise they inherit the session model), passing absolute paths
   to the plan and the standard. Write their findings to `plan_review.md`.
 
 Then triage every finding. In regular mode, forward the ones that need an
@@ -236,13 +245,27 @@ author decision; in fast mode, decide them all yourself. **Fix** it in the
 plan, **contest** it (wrong given the actual code, say why), or **decline** it (out
 of scope, say why). Every blocker and major is resolved in the plan before any
 code is written. A re-run is optional and capped at one: do it only when
-fixing a blocker changed the design, and only for the stage that raised it.
+fixing a blocker changed the design, and only for the reviewer (or EGM
+stage) that raised it.
 A mechanical fix needs none. Reviewers always find something, and a second
 round mostly finds taste.
 
 ## Stage 3 - Implement
 
 ### Delegation (when on)
+
+The main session plans, writes briefs, dispatches, triages results, merges
+and verifies. Anything open-ended goes to an agent: implementing,
+debugging, investigating, instrumenting, profiling. "I already have the
+context" is not an exception: put that context in the brief. A task that
+blocks others gets an agent first, and every task that does not depend on
+it starts alongside it.
+
+You may do a task yourself only when it is quick: a few tool calls with a
+known outcome, such as a one-line fix, a merge, or starting a check run in
+the background. Even then, dispatch every ready agent first. If a quick
+task grows into investigation, stop and hand it to an agent with what you
+found.
 
 **The task board.** Keep every task in a table at the top of
 `<docs dir>/progress.md`, and update it each time you dispatch, an agent
@@ -267,9 +290,11 @@ other.
 split off the parts that can start before its blocker clears, each as its
 own row:
 
-- **Check runs**: test suites, builds and benchmarks that need only code
-  that already exists. Run them yourself in the background from a separate
-  checkout, so they don't touch a writer's tree.
+- **Check runs**: test suites, builds and benchmarks on code no writer is
+  still changing. Run them yourself in the background: committed code from
+  a separate checkout, uncommitted code in the shared tree while no writer
+  is touching those files. Only the setup the Stage 0 table names goes to
+  an agent.
 - **Prep**: read-only research for a blocked task, only when it is next in
   line (its blocker should clear within the next result or two) and needs
   real research before work can start. When the blocker clears, continue
@@ -292,16 +317,19 @@ an agent finishes:
    tasks the result created, and unblock what it cleared.
 2. **Dispatch every ready task**, up to 3 agents that write code and 5 in
    total. Reviewers, searchers, check runs and prep only read, so they
-   share the remaining slots. Pick each agent's tier from the Stage 0
-   table. Never wait for a whole batch.
+   share the remaining slots; check runs you start yourself take none.
+   Pick each agent's tier from the Stage 0 table. Never wait for a whole
+   batch.
 3. **Idle check.** If a slot is still free while any task is blocked, look
    at each blocked row and ask what part of it can start now: real work
-   only, under the rules above. Add that part as a row and dispatch it.
+   only, under the rules above. Prep for a task that is not next in line,
+   and a review of a brief that does not change the design, never count.
+   Add that part as a row and dispatch it.
    Stop when every slot is full, or when nothing left can start without
    the blocker; then say on the board what you are waiting for. An empty
    slot costs nothing; an agent whose work is redone later costs twice.
 4. **While agents run**, read results as they arrive, triage them, and write
-   the next briefs. Only a quick task (see the operating contract) may fill
+   the next briefs. Only a quick task (see above) may fill
    the wait, and never one that could stop you from dispatching the moment
    a result arrives.
 
@@ -424,7 +452,8 @@ Run the full test suite and build. If the suite is too slow to run whole and
 graph-indexer is present, run `check_changes` and the tests it names instead,
 and say so in the report. For UI, start the app and look at it (the
 `run` skill, or the project's dev server and a browser). Then walk the
-acceptance criteria in `plan.md` and mark each one pass, fail, or unverified.
+acceptance criteria (in `plan.md`, or wherever Stage 0 put them) and mark
+each one pass, fail, or unverified.
 A criterion you could not check is "unverified", never "pass".
 
 ## Stage 6 - Report

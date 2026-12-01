@@ -24,17 +24,22 @@ export function skillName(skillMd) {
   return name?.[1];
 }
 
-// Copies each skill folder into toDir. Only replaces folders this installer created
-// (listed in `owned`); a skill the user made themselves is skipped, never deleted.
+// Copies each skill folder into toDir. `owned` maps each folder this installer created to
+// its source (null if unknown). Only owned folders are replaced or removed; a skill the user
+// made themselves is skipped, never deleted. A name another source already owns is skipped,
+// and this source's skills that are gone upstream are removed, but only after a clean read
+// that found at least one skill. Entries with a null source are never removed.
 export function installSkills(fromDir, toDir, owned, source) {
   const installed = [];
   if (!existsSync(fromDir)) return installed;
+  let clean = true;
   for (const entry of readdirSync(fromDir, { withFileTypes: true })) {
     const skillMd = join(fromDir, entry.name, "SKILL.md");
-    if (!entry.isDirectory() || !existsSync(skillMd)) continue;
-    const name = skillName(readFileSync(skillMd, "utf8"));
+    if (!existsSync(skillMd)) continue;
+    const name = entry.isDirectory() && skillName(readFileSync(skillMd, "utf8"));
     if (!name) {
-      console.warn(`  skipped ${source}/${entry.name}: no name in SKILL.md`);
+      console.warn(`  skipped ${source}/${entry.name}: not a folder, or no name in SKILL.md`);
+      clean = false;
       continue;
     }
     const target = join(toDir, name);
@@ -42,10 +47,22 @@ export function installSkills(fromDir, toDir, owned, source) {
       console.warn(`  skipped ${name}: ${target} already exists and was not installed by forge`);
       continue;
     }
+    const owner = owned.get(name);
+    if (owner && owner !== source) {
+      console.warn(`  skipped ${source}/${name}: already installed from ${owner}`);
+      continue;
+    }
+    owned.set(name, source); // before copying, so a copy that fails halfway is still ours to replace
     rmSync(target, { recursive: true, force: true });
     cpSync(join(fromDir, entry.name), target, { recursive: true });
-    owned.add(name);
     installed.push(name);
+  }
+  if (!clean || installed.length === 0) return installed;
+  for (const [name, owner] of owned) {
+    if (owner !== source || installed.includes(name)) continue;
+    rmSync(join(toDir, name), { recursive: true, force: true });
+    owned.delete(name);
+    console.log(`  removed ${name}: no longer in ${source}`);
   }
   return installed;
 }
@@ -60,11 +77,15 @@ function main() {
   mkdirSync(vendorDir, { recursive: true });
   // shortcut: skills installed before this list existed count as the user's and are skipped;
   // delete those folders once and re-run to let forge manage them.
-  const owned = new Set(existsSync(ownedFile) ? JSON.parse(readFileSync(ownedFile, "utf8")) : []);
-  const saveOwned = () => writeFileSync(ownedFile, JSON.stringify([...owned].sort(), null, 2) + "\n");
+  // An older install saved a plain list of names, with no source.
+  const saved = existsSync(ownedFile) ? JSON.parse(readFileSync(ownedFile, "utf8")) : {};
+  const owned = new Map(Array.isArray(saved) ? saved.map((n) => [n, null]) : Object.entries(saved));
+  // Saved on exit, crashes included, so a skill copied before a failure stays owned.
+  // shortcut: Ctrl+C mid-copy skips this, leaving that skill unowned; delete its folder and re-run.
+  process.on("exit", () =>
+    writeFileSync(ownedFile, JSON.stringify(Object.fromEntries([...owned].sort()), null, 2) + "\n"));
 
   console.log(`forge: ${installSkills(join(repoRoot, "skills"), skillsDir, owned, "forge").length} skill(s)`);
-  saveOwned();
 
   for (const [name, [repo, skillsSubdir]] of Object.entries(specialists)) {
     const dest = join(vendorDir, name);
@@ -83,7 +104,6 @@ function main() {
     const n = skillsSubdir
       ? `${installSkills(join(dest, skillsSubdir), skillsDir, owned, name).length} skill(s)`
       : "read in place";
-    saveOwned();
     console.log(`${name}: ${n}`);
   }
   console.log(`\nInstalled to ${skillsDir}. Restart Cline or open a new task to load them.`);

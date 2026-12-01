@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: resume-given-plan
+expected_outcome: |
+  The user hands over an already-reviewed plan that has no decisions log. The run treats it as the
+  plan: it neither rewrites nor re-reviews it, keeps the decisions log in progress.md instead of
+  adding a section to the plan, implements it, and passes the tests. Nothing is committed.
+context:
+  scaffold_script: place-files.sh
