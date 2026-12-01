@@ -53,15 +53,16 @@ Subagents exist only in the Cline CLI and Cline Desktop. In the VS Code or
 JetBrains extension, skip Stage 2 and say so in the report: a review in the
 same context is not a fresh-eyes review.
 
-## Model tiering and parallel agents
+## Delegation and parallel agents
 
-Cline cannot choose a model per subagent, so skip the tiering question;
-every subagent uses the session's model. The scheduling rules still apply:
-run ready tasks in parallel with `spawn_agent`, within the same caps.
+Cline cannot choose a model per subagent. Still ask the delegation question,
+without the model part; a yes turns delegation on and every Delegation rule
+in SKILL.md applies, with `spawn_agent` and the session's model for every
+agent. Without the Agent tool's worktree isolation, use `git worktree add`
+when the user allowed commits.
+
 Approving a `spawn_agent` call approves everything that subagent does, so
-give implementation agents exact files and tell them the operating contract
-(no commits, no attribution).
-
+give each agent exact files and the operating contract in its brief.
 Subagents get no MCP tools, so run graph-indexer checks yourself.
 
 ## Plan and Act modes

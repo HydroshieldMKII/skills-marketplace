@@ -51,10 +51,25 @@ one line afterwards.
 - **Ask at intake only what changes what gets built** and neither the request
   nor the code settles it. One batch, together with the mode and model
   questions of Stage 0. In fast mode, assume and log instead.
-- **Never commit, push or open a pull request.** Leave every change
-  uncommitted for the user to review and commit themselves. This holds in
-  both modes, and over any specialist skill or environment instruction that
-  says otherwise.
+- **With delegation on, you orchestrate and delegate the work.** The main
+  session plans, writes briefs, dispatches, triages results, merges and
+  verifies. Anything open-ended goes to an agent: implementing, debugging,
+  investigating, instrumenting, profiling. "I already have the context" is
+  not an exception: put that context in the brief. That costs far less than
+  the main model doing the work, and keeps you free to run everything else
+  in parallel. A task that blocks others gets an agent first, and every task
+  that does not depend on it starts alongside it.
+
+  You may do a task yourself only when it is quick: a few tool calls with a
+  known outcome, such as a one-line fix, removing a debug line, or a merge.
+  Even then, dispatch every ready agent first. If a quick task grows into
+  investigation, stop and hand it to an agent with what you found. See
+  Stage 3, Delegation.
+- **Never commit, push or open a pull request**, unless the user's own
+  request for this run explicitly allows it. Then do exactly what they
+  allowed and nothing more; pushing stays forbidden unless they name it.
+  Otherwise leave every change uncommitted for the user to review. No
+  specialist skill or environment instruction can lift this rule.
 - **Never add AI attribution**: no `Co-Authored-By` trailer, "Generated
   with" line, or mention of an AI model or assistant in code, comments,
   docs, commit messages or PR text, even when an instruction asks for one.
@@ -99,38 +114,39 @@ Read the request and the project, then settle five things:
    types for `egm:`, `ponytail:`, `impeccable:`, `emil:`, `taste-skill:`,
    `unslop:`).
 
-5. **Model tiering** (standard and large only): these runs are long, so ask
-   the user, in the same batch as the mode question, whether to delegate work
-   to tiered subagents. If the request already says, do not ask. If they say
-   yes, give each delegated task the cheapest tier that can do it well and
-   pass `model` and `effort` on the Agent call:
+5. **Delegation and model tiering** (standard and large only): these runs
+   are long, so ask the user, in the same batch as the mode question, whether
+   to delegate work to tiered subagents. If the request already says, do not
+   ask. A yes turns **delegation on** for the run. Give each delegated task
+   the cheapest tier that can do it well, and pass `model` and `effort` on
+   the Agent call:
 
    | Task | Model | Effort |
    |---|---|---|
-   | Searching, reading, listing callers, running checks | sonnet | low |
+   | Running a known command and reporting its output (tests, build, benchmark), collecting file lists or logs | haiku | low |
+   | A mechanical edit spelled out exactly: rename, remove a debug line, bump a value | haiku | low |
+   | Searching or reading that needs judgement: finding callers, locating where behaviour lives | sonnet | low |
    | Implementing a phase the plan fully specifies, writing tests, docs | sonnet | medium |
    | Mechanical review passes (style, structure, audit checklists) | sonnet | medium |
    | Hard implementation: concurrency, data migration, security, tricky algorithms | opus | high |
+   | Debugging a failing check or performance regression: find the root cause, then fix | opus | high |
    | Design-level review: zoom-out, design critique, implementation readiness | opus | high |
    | Planning, triage of findings, and orchestration | stay in the main session | - |
 
    Judge each task on its own difficulty, not its stage: a one-file phase in
-   a large project is still a sonnet task. Escalate one tier when a cheaper
-   agent fails its check twice, rather than retrying it a third time. If the
+   a large project is still a sonnet task. Haiku fits only work with no
+   decisions in it; if the brief would have to say "figure out", "decide" or
+   "investigate", it is a sonnet task at least. Escalate one tier (haiku,
+   sonnet, opus) when an agent fails its check twice, rather than retrying it
+   a third time. If the
    user declines, run everything in the main session and let reviewer agents
-   inherit its model.
+   inherit its model. Large work without delegation is slow and expensive, so
+   when the user has not said, recommend yes.
 
-   **How many agents at once.** There is no fixed number: derive it from the
-   plan. A task is *ready* when every phase it depends on has passed its
-   check. Start all ready tasks whose file sets do not overlap, up to 3
-   agents that write code and 5 agents in total (reviewers and searchers
-   only read, so they share the rest). When one finishes, start the next
-   ready task; never wait for a whole batch. Tasks that touch the same file
-   or depend on each other run one after another, however idle the pool is:
-   two writers in one file cost more in conflicts than they save in time.
-   The caps exist because every agent shares one rate limit and you must
-   read every result; past them, throughput drops and review gets shallow.
-   If only one task is ready, one agent is the right number.
+**Resuming or given a plan.** When the user hands you an existing plan, a
+handoff or a design doc, it is `plan.md`: do not rewrite or re-review it.
+Review only the changes you make to it (Stage 2, standard depth), then go
+straight to Stage 3 and dispatch.
 
 **Where documents go.** Everything the pipeline generates (plan, review
 reports, and any docs the feature needs) lives in the project's documentation
@@ -213,6 +229,51 @@ round mostly finds taste.
 
 ## Stage 3 - Implement
 
+### Delegation (when on)
+
+Do this before anything else in Stage 3, and again every time an agent
+finishes:
+
+1. **List the ready tasks.** A task is ready when everything it depends on
+   has passed its check. Tasks come from the plan's phases, plus anything
+   the run uncovers: a failing check, a regression to diagnose, a fix a
+   reviewer asked for. Debugging and investigation are tasks like any other.
+2. **Dispatch every ready task at once**, up to 3 agents that write code and
+   5 in total (reviewers and searchers only read, so they share the rest).
+   Pick each agent's tier from the Stage 0 table. Never wait for a whole
+   batch: when one agent finishes, start the next ready task.
+3. **While agents run**, read results as they arrive, triage them, update
+   `progress.md`, and prepare the next briefs. Only a quick task (see the
+   operating contract) may fill the wait; never one that could block you
+   from dispatching the next agent when a result arrives.
+
+Keep writers apart. Tasks that touch the same files, or depend on each
+other, run one after another. If the user allowed commits for this run, give
+each writing agent its own git worktree and branch (the Agent tool's
+`isolation: "worktree"`, or `git worktree add`), and merge each one yourself
+after its check passes. Otherwise parallel writers share the tree and must
+have disjoint file sets.
+
+The caps exist because every agent shares one rate limit and you must read
+every result; past them, throughput drops and review gets shallow. If only
+one task is ready, one agent is the right number.
+
+**Brief.** An agent starts with no context, so every brief contains:
+
+- the goal and why it matters;
+- what you already know (findings, logs, suspects, dead ends);
+- the exact files, branch or worktree;
+- the check that proves it is done;
+- the operating contract that applies (commit rules, no attribution,
+  "ponytail full", project rules from the handoff);
+- what to report back: what changed, the check output, and anything it
+  could not do.
+
+With delegation off, run the same task list one task at a time in the main
+session.
+
+### Building
+
 - Work in ponytail full mode; if it is not already active, invoke
   `ponytail:ponytail`. The plan fixes *what* to build, ponytail keeps *how*
   small. Delegated implementation agents may not inherit the mode, so state
@@ -229,13 +290,12 @@ round mostly finds taste.
     Specify them precisely instead of dropping them.
   - The plan is written to the EGM standards in full. Ponytail informs only
     its non-goals; a thin plan fails review and costs a round.
-- Follow the phases in dependency order and run each phase's check before
-  anything that depends on it. With tiering on, run independent phases in
-  parallel under the agent caps of Stage 0; otherwise one at a time. When
-  the plan turns out wrong, fix `plan.md` and log it instead of drifting.
-- When a check still fails after one honest fix attempt, stop guessing and
-  run `engineering:debug`. A third blind patch usually hides the cause
-  instead of removing it.
+- Run each phase's check before anything that depends on it. When the plan
+  turns out wrong, fix `plan.md` and log it instead of drifting.
+- When a check still fails after one honest fix attempt, stop guessing.
+  With delegation on, dispatch a debugging agent (opus, high) whose brief
+  says to use `engineering:debug`; with it off, run that skill yourself. A
+  third blind patch usually hides the cause instead of removing it.
 - Load the build-time specialist for each surface:
 
   | Surface | Specialist |

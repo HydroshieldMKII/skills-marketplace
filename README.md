@@ -34,9 +34,9 @@ Builds a feature or a new project end to end:
 
 - **regular** forwards real design questions to you. **fast** decides everything and logs each choice.
 - Pipeline depth scales with task size, and every optional step runs only when its trigger applies.
-- Optional sonnet/opus agent tiering, with parallel agents scheduled from the plan's dependencies.
+- Optional delegation: the main agent orchestrates while haiku, sonnet or opus subagents, picked per task, work in parallel from the plan's dependencies.
 - Plans and review reports go to the project's `docs/` folder.
-- Never commits, pushes, or adds AI attribution. Changes are left for you to review.
+- Never commits or pushes unless your request allows it for that run, and never adds AI attribution.
 
 In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). Model tiering and Claude Code's built-in security review are not available there.
 
