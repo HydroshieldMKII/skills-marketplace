@@ -77,9 +77,10 @@ one line afterwards.
   data, publishing, deploying, paid services, credentials.
 - **Keep the run resumable.** Long runs get compacted and this file may be
   cut short in context. After each stage, tick it off in
-  `<docs dir>/progress.md` with the mode and model-tiering answers. Keep it
-  out of `plan.md`: reviewers grade everything in the plan. If you lose
-  track, re-read `progress.md`, `plan.md` and this file before continuing.
+  `<docs dir>/progress.md`, together with the mode and delegation answers
+  and the task board (Stage 3). Keep it out of `plan.md`: reviewers grade
+  everything in the plan. If you lose track, re-read `progress.md`,
+  `plan.md` and this file before continuing.
 - **A missing specialist is a skipped stage, not an improvised one.** If a
   plugin below is not installed, skip its stage and say so in the report.
   Imitating a reviewer from memory gives the user false confidence.
@@ -231,21 +232,59 @@ round mostly finds taste.
 
 ### Delegation (when on)
 
-Do this before anything else in Stage 3, and again every time an agent
-finishes:
+**The task board.** Keep every task in a table at the top of
+`<docs dir>/progress.md`, and update it each time you dispatch, an agent
+reports, or a new task appears:
 
-1. **List the ready tasks.** A task is ready when everything it depends on
-   has passed its check. Tasks come from the plan's phases, plus anything
-   the run uncovers: a failing check, a regression to diagnose, a fix a
-   reviewer asked for. Debugging and investigation are tasks like any other.
-2. **Dispatch every ready task at once**, up to 3 agents that write code and
-   5 in total (reviewers and searchers only read, so they share the rest).
-   Pick each agent's tier from the Stage 0 table. Never wait for a whole
-   batch: when one agent finishes, start the next ready task.
-3. **While agents run**, read results as they arrive, triage them, update
-   `progress.md`, and prepare the next briefs. Only a quick task (see the
-   operating contract) may fill the wait; never one that could block you
-   from dispatching the next agent when a result arrives.
+```markdown
+| Task | Kind | Status | Blocked by | Agent (tier) | Worktree / branch |
+|---|---|---|---|---|---|
+| S2 fix lake budgets | debug | running | - | opus/high | wt-s2 |
+| S2 regression runs | check | ready | - | haiku/low | wt-s2-check |
+| S4b prep notes | prep | running | - | sonnet/medium | - |
+| S4b implement | build | blocked | S2 merge (needs its code) | - | - |
+```
+
+Status is one of ready, running, blocked, done or failed. A blocked task
+always names exactly what blocks it. Tasks come from the plan's phases and
+from anything the run uncovers: a failing check, a regression to diagnose,
+a fix a reviewer asked for. Debugging and investigation are tasks like any
+other.
+
+**Split blocked work.** A task is rarely blocked as a whole. When you add one,
+split off the parts that can start before its blocker clears, each as its
+own row:
+
+- **Check runs**: test suites, builds and benchmarks that need only code
+  that already exists, run from a separate checkout so they don't touch a
+  writer's tree.
+- **Prep**: read-only research for a blocked task. Its output is
+  file-and-line implementation notes, so the build agent starts with a
+  precise brief the moment the blocker clears.
+- **Order-only blocks**: an order the user states ("finish A and merge it,
+  then B") is the order things merge, not the order work starts, unless
+  they say B needs A's code. If B's files don't overlap A's, B starts now in
+  its own worktree from the base branch, and is rebased after A merges. If
+  B needs A's code, only its prep starts now.
+
+**The loop.** Run this before anything else in Stage 3, and again each time
+an agent finishes:
+
+1. **Update the board** from the result: mark tasks done or failed, add the
+   tasks the result created, and unblock what it cleared.
+2. **Dispatch every ready task**, up to 3 agents that write code and 5 in
+   total. Reviewers, searchers, check runs and prep only read, so they
+   share the remaining slots. Pick each agent's tier from the Stage 0
+   table. Never wait for a whole batch.
+3. **Idle check.** If a slot is still free while any task is blocked, look
+   at each blocked row and ask what part of it can start now. Add that part
+   as a row and dispatch it. Stop only when every slot is full, or when
+   nothing left can start without the blocker; then say on the board what
+   you are waiting for.
+4. **While agents run**, read results as they arrive, triage them, and write
+   the next briefs. Only a quick task (see the operating contract) may fill
+   the wait, and never one that could stop you from dispatching the moment
+   a result arrives.
 
 Keep writers apart. Tasks that touch the same files, or depend on each
 other, run one after another. If the user allowed commits for this run, give
@@ -255,8 +294,8 @@ after its check passes. Otherwise parallel writers share the tree and must
 have disjoint file sets.
 
 The caps exist because every agent shares one rate limit and you must read
-every result; past them, throughput drops and review gets shallow. If only
-one task is ready, one agent is the right number.
+every result; past them, throughput drops and review gets shallow. One agent
+is right only after the idle check finds nothing else that can start.
 
 **Brief.** An agent starts with no context, so every brief contains:
 
@@ -269,8 +308,8 @@ one task is ready, one agent is the right number.
 - what to report back: what changed, the check output, and anything it
   could not do.
 
-With delegation off, run the same task list one task at a time in the main
-session.
+With delegation off, keep the same board and work through it one task at a
+time in the main session.
 
 ### Building
 
