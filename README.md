@@ -1,10 +1,8 @@
 # forge
 
-A private marketplace of custom skills for Claude Code and Cline.
+A marketplace of custom skills for Claude Code and Cline.
 
 ## Install
-
-Both require git access to this private repo (`gh auth login && gh auth setup-git`).
 
 **Claude Code**
 
