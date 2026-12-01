@@ -120,7 +120,7 @@ Read the request and the project, then settle five things:
 
    | Missing | Do instead |
    |---|---|
-   | `egm` | Write the plan to the Stage 1 template; its standards cannot be read. Skip Stage 2: nothing else installed reviews a plan with fresh eyes |
+   | `egm` | Write the plan to the Stage 1 template without the standards. Skip Stage 2 |
    | `ponytail` | Build without it, and leave "ponytail full" out of briefs. In Stage 4 step 1, `code-review` reviews and `simplify` compacts; skip whichever is absent. The rest of step 1 still applies |
    | `taste-skill` | `impeccable:impeccable` builds and reviews the page like any other UI. If it is missing too, its row applies |
    | `impeccable` | A landing or marketing page goes to taste-skill if that is installed; build any other UI yourself. Skip every impeccable command: `shape`, `animate`, `adapt`, and those in Stage 4 steps 2 to 5. taste-skill's checker, unslop and theme-factory still run |
@@ -129,11 +129,11 @@ Read the request and the project, then settle five things:
    | `engineering:debug` | Same step without the skill: whoever debugs reproduces the failure and names its cause before any further patch |
    | `security-review` | Skip it |
 
-   Tell the user before Stage 1, one line per row that applies: what is
-   missing and what the run loses. If the request set fast mode, write it
-   in the decisions log and continue. Otherwise add "continue, or stop to
-   install it?" to the intake batch. The trivial path has no batch and no
-   log: say it in the report.
+   Before Stage 1, tell the user what is missing and what the run loses,
+   one line per row that applies, and ask in the intake batch whether to
+   continue without it or stop to install it. Ask in both modes, and log
+   the answer. The trivial path has no batch and no log: say it in the
+   report.
 
 5. **Delegation and model tiering** (standard and large only): these runs
    are long, so ask the user, in the same batch as the mode question, whether
@@ -318,11 +318,9 @@ The order matters: correctness, then compaction, then design. Polishing code
 that the next step deletes is wasted work.
 
 1. **Code** (always): `ponytail:ponytail-review`, or its Stage 0 stand-in,
-   on the whole change. A
-   diff shows no untracked file, and nothing at all in a new project with
-   no commit, so name every file the run created (`git status --short`, or
-   the plan's `Files:` lines) in the request: new files are reviewed whole.
-   Fix
+   on the whole change. Name every file the run created in the request
+   (`git status --short`, or the plan's `Files:` lines): a diff does not
+   show untracked files. Fix
    every correctness and safety finding. Apply the "not needed" findings too
    (delete, merge, inline): this is the compaction pass. Re-run the checks.
    For each limit and error path the change adds, try it once with a
@@ -339,11 +337,10 @@ that the next step deletes is wasted work.
    accessibility, performance and responsiveness, then `critique <target>`,
    fix, then `polish <target>`. A page built with taste-skill is reviewed by
    its own checker and finish gate instead of `critique`.
-3. **Motion** (if touched): step 2's `audit` already checks reduced motion
-   and expensive animations, and `animate` in Stage 3 ran its own motion
-   review. Here, only fix what they left: `impeccable:impeccable` with
-   `optimize <target>` when something drops frames, `quieter <target>` when
-   the review says there is too much motion.
+3. **Motion** (if touched): `impeccable:impeccable` with
+   `optimize <target>` when something drops frames, and `quieter <target>`
+   when a review says there is too much motion. Do not review motion again:
+   step 2's `audit` and Stage 3's `animate` cover it.
 4. **Theme** (if color, type or tokens changed): `impeccable:impeccable` with
    `colorize` or `typeset` on the affected target. If the result still reads
    as generic AI output, `unslop:unslop`. For a themed standalone artifact

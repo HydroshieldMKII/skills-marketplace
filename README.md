@@ -40,7 +40,7 @@ In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the 
 
 ## Recommended plugins
 
-autobuild orchestrates these plugins. If one is missing, autobuild tells you before it starts, uses an installed alternative where one exists, and otherwise skips that stage and reports it.
+autobuild orchestrates these plugins. If one is missing, autobuild asks before it starts whether to continue without it, then uses an installed alternative where one exists, or skips that stage and reports it.
 
 | Plugin | Role |
 |---|---|
@@ -65,7 +65,7 @@ In Claude Code, install them with the commands below. In Cline, the install scri
 /plugin install unslop@heydamir
 ```
 
-autobuild also uses these when they are present. They come from the Claude plugin directory or with Claude Code, not from the commands above. In Cline, the install script fetches the engineering and theme-factory skills:
+autobuild also uses these when they are present. Install them from the Claude plugin directory; the built-in ones ship with Claude Code. In Cline, the install script fetches the engineering and theme-factory skills.
 
 | Plugin | Role |
 |---|---|

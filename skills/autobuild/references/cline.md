@@ -83,11 +83,11 @@ pipeline modes, because you cannot switch yourself.
 Code features. Treat them as missing specialists:
 
 - **Security review:** skip it and list it under "Skipped or not done".
-- **`code-review` and `simplify`:** they only matter when ponytail is
-  missing. Then the code review and the compaction pass are skipped, the
-  rest of Stage 4 step 1 still applies, and the report opens with that.
+- **`code-review` and `simplify`:** when ponytail is missing, skip the
+  code review and the compaction pass, run the rest of Stage 4 step 1, and
+  open the report with that.
 - **Running the app:** use the project's own dev-server command.
 
-The installer does fetch `engineering:debug`, `engineering:testing-strategy`
-and `anthropic-skills:theme-factory`: load them as `debug`,
-`testing-strategy` and `theme-factory`.
+Load `engineering:debug`, `engineering:testing-strategy` and
+`anthropic-skills:theme-factory` as `debug`, `testing-strategy` and
+`theme-factory`.
