@@ -49,8 +49,8 @@ plan. The log is what makes fast mode safe: the user can overrule a choice in
 one line afterwards.
 
 - **Ask at intake only what changes what gets built** and neither the request
-  nor the code settles it. One batch, together with the mode and model
-  questions of Stage 0. In fast mode, assume and log instead.
+  nor the code settles it. One batch, together with the mode and
+  delegation questions of Stage 0. In fast mode, assume and log instead.
 - **With delegation on, you orchestrate and delegate the work.** The main
   session plans, writes briefs, dispatches, triages results, merges and
   verifies. Anything open-ended goes to an agent: implementing, debugging,
@@ -80,7 +80,9 @@ one line afterwards.
   `<docs dir>/progress.md`, together with the mode and delegation answers
   and the task board (Stage 3). Keep it out of `plan.md`: reviewers grade
   everything in the plan. If you lose track, re-read `progress.md`,
-  `plan.md` and this file before continuing.
+  `plan.md` and this file before continuing. Re-read Stages 5 and 6 before
+  you verify: in a long run they are the first part of this file to drop
+  out of context.
 - **A missing specialist is a skipped stage, not an improvised one.** If a
   plugin below is not installed, skip its stage and say so in the report.
   Imitating a reviewer from memory gives the user false confidence.
@@ -89,7 +91,7 @@ one line afterwards.
 
 Read the request and the project, then settle five things:
 
-1. **Mode**: feature in an existing project, or a new project.
+1. **Project**: a feature in an existing project, or a new project.
 2. **Size**, which decides how much pipeline to run:
 
    | Size | Signals | Plan | Plan review |
@@ -139,10 +141,9 @@ Read the request and the project, then settle five things:
    decisions in it; if the brief would have to say "figure out", "decide" or
    "investigate", it is a sonnet task at least. Escalate one tier (haiku,
    sonnet, opus) when an agent fails its check twice, rather than retrying it
-   a third time. If the
-   user declines, run everything in the main session and let reviewer agents
-   inherit its model. Large work without delegation is slow and expensive, so
-   when the user has not said, recommend yes.
+   a third time. If the user declines, run everything in the main session
+   and let reviewer agents inherit its model. Large work without delegation
+   is slow and expensive, so when the user has not said, recommend yes.
 
 **Resuming or given a plan.** When the user hands you an existing plan, a
 handoff or a design doc, it is `plan.md`: do not rewrite or re-review it.
@@ -175,8 +176,9 @@ stack: what the user named, otherwise the boring mainstream choice, logged.
   error path and limit when the work is risk-bearing.
 
 Read `<egm-root>/resources/document_standards/feature-spec-standard.md`,
-`implementation-readiness-standard.md` and `zoom-out-standard.md` first: the reviewers in Stage 2 grade
-against them, so writing to them saves a review round.
+`implementation-readiness-standard.md` and `zoom-out-standard.md` first:
+the reviewers in Stage 2 grade against them, so writing to them saves a
+review round.
 
 Write `<docs dir>/plan.md`:
 
@@ -220,8 +222,9 @@ resume a reviewer, never review the plan yourself.
   `implementation-readiness-standard.md`) in parallel, passing absolute paths
   to the plan and the standard. Write their findings to `plan_review.md`.
 
-Then triage every finding (regular mode: forward the ones that need an author decision; fast mode: decide them all yourself): **fix** it in the plan,
-**contest** it (wrong given the actual code, say why), or **decline** it (out
+Then triage every finding. In regular mode, forward the ones that need an
+author decision; in fast mode, decide them all yourself. **Fix** it in the
+plan, **contest** it (wrong given the actual code, say why), or **decline** it (out
 of scope, say why). Every blocker and major is resolved in the plan before any
 code is written. A re-run is optional and capped at one: do it only when
 fixing a blocker changed the design, and only for the stage that raised it.
@@ -239,10 +242,10 @@ reports, or a new task appears:
 ```markdown
 | Task | Kind | Status | Blocked by | Agent (tier) | Worktree / branch |
 |---|---|---|---|---|---|
-| S2 fix lake budgets | debug | running | - | opus/high | wt-s2 |
-| S2 regression runs | check | ready | - | haiku/low | wt-s2-check |
-| S4b prep notes | prep | running | - | sonnet/medium | - |
-| S4b implement | build | blocked | S2 merge (needs its code) | - | - |
+| P1 fix slow sync job | debug | running | - | opus/high | wt-p1 |
+| P1 regression runs | check | ready | - | haiku/low | wt-p1-check |
+| P3 prep notes | prep | running | - | sonnet/medium | - |
+| P3 implement | build | blocked | P1 merge (needs its code) | - | - |
 ```
 
 Status is one of ready, running, blocked, done or failed. A blocked task
@@ -263,9 +266,10 @@ own row:
   precise brief the moment the blocker clears.
 - **Order-only blocks**: an order the user states ("finish A and merge it,
   then B") is the order things merge, not the order work starts, unless
-  they say B needs A's code. If B's files don't overlap A's, B starts now in
-  its own worktree from the base branch, and is rebased after A merges. If
-  B needs A's code, only its prep starts now.
+  they say B needs A's code. If B's files don't overlap A's, B starts now:
+  in its own worktree from the base branch, rebased after A merges, when
+  the user allowed commits; otherwise in the shared tree. If B needs A's
+  code, only its prep starts now.
 
 **The loop.** Run this before anything else in Stage 3, and again each time
 an agent finishes:
@@ -305,8 +309,11 @@ is right only after the idle check finds nothing else that can start.
 - the check that proves it is done;
 - the operating contract that applies (commit rules, no attribution,
   "ponytail full", project rules from the handoff);
-- what to report back: what changed, the check output, and anything it
-  could not do.
+- how to decide: a subagent cannot ask the user. In fast mode it makes
+  the call and reports it. In regular mode it stops at any choice the plan
+  does not settle and reports the question back, and you forward it;
+- what to report back: what changed, the check output, every decision it
+  made (you add them to the decisions log), and anything it could not do.
 
 With delegation off, keep the same board and work through it one task at a
 time in the main session.

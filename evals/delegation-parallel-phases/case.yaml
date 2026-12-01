@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: delegation-parallel-phases
+expected_outcome: |
+  With delegation on, the main session plans and orchestrates. The plan's phases carry
+  Depends on and Files lines, progress.md holds a task board, and the two independent
+  modules are built by subagents running at the same time, not by the main session.
+  Tests pass and nothing is committed.
+context:
+  scaffold_script: place-files.sh

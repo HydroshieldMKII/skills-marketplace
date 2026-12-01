@@ -2,15 +2,10 @@
 // Installs this repo's skills and the recommended specialist skills into Cline's global skills folder.
 // Usage: node scripts/install-cline.mjs   (re-run to update)
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const clineDir = join(homedir(), ".cline");
-const skillsDir = join(clineDir, "skills");
-const vendorDir = join(clineDir, "forge");
 
 // name -> [GitHub repo, folder holding its skills]. egm is read in place by autobuild, so nothing is copied.
 const specialists = {
@@ -29,29 +24,47 @@ export function skillName(skillMd) {
   return name?.[1];
 }
 
-function installSkills(fromSkillsDir, source) {
-  if (!existsSync(fromSkillsDir)) return 0;
-  let count = 0;
-  for (const entry of readdirSync(fromSkillsDir, { withFileTypes: true })) {
-    const skillMd = join(fromSkillsDir, entry.name, "SKILL.md");
+// Copies each skill folder into toDir. Only replaces folders this installer created
+// (listed in `owned`); a skill the user made themselves is skipped, never deleted.
+export function installSkills(fromDir, toDir, owned, source) {
+  const installed = [];
+  if (!existsSync(fromDir)) return installed;
+  for (const entry of readdirSync(fromDir, { withFileTypes: true })) {
+    const skillMd = join(fromDir, entry.name, "SKILL.md");
     if (!entry.isDirectory() || !existsSync(skillMd)) continue;
     const name = skillName(readFileSync(skillMd, "utf8"));
     if (!name) {
       console.warn(`  skipped ${source}/${entry.name}: no name in SKILL.md`);
       continue;
     }
-    const target = join(skillsDir, name);
+    const target = join(toDir, name);
+    if (existsSync(target) && !owned.has(name)) {
+      console.warn(`  skipped ${name}: ${target} already exists and was not installed by forge`);
+      continue;
+    }
     rmSync(target, { recursive: true, force: true });
-    cpSync(join(fromSkillsDir, entry.name), target, { recursive: true });
-    count++;
+    cpSync(join(fromDir, entry.name), target, { recursive: true });
+    owned.add(name);
+    installed.push(name);
   }
-  return count;
+  return installed;
 }
 
 function main() {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const clineDir = join(homedir(), ".cline");
+  const skillsDir = join(clineDir, "skills");
+  const vendorDir = join(clineDir, "forge");
+  const ownedFile = join(vendorDir, "installed-skills.json");
   mkdirSync(skillsDir, { recursive: true });
   mkdirSync(vendorDir, { recursive: true });
-  console.log(`forge: ${installSkills(join(repoRoot, "skills"), "forge")} skill(s)`);
+  // shortcut: skills installed before this list existed count as the user's and are skipped;
+  // delete those folders once and re-run to let forge manage them.
+  const owned = new Set(existsSync(ownedFile) ? JSON.parse(readFileSync(ownedFile, "utf8")) : []);
+  const saveOwned = () => writeFileSync(ownedFile, JSON.stringify([...owned].sort(), null, 2) + "\n");
+
+  console.log(`forge: ${installSkills(join(repoRoot, "skills"), skillsDir, owned, "forge").length} skill(s)`);
+  saveOwned();
 
   for (const [name, [repo, skillsSubdir]] of Object.entries(specialists)) {
     const dest = join(vendorDir, name);
@@ -67,7 +80,10 @@ function main() {
       console.warn(`${name}: could not fetch ${repo}; autobuild will skip its stages`);
       continue;
     }
-    const n = skillsSubdir ? `${installSkills(join(dest, skillsSubdir), name)} skill(s)` : "read in place";
+    const n = skillsSubdir
+      ? `${installSkills(join(dest, skillsSubdir), skillsDir, owned, name).length} skill(s)`
+      : "read in place";
+    saveOwned();
     console.log(`${name}: ${n}`);
   }
   console.log(`\nInstalled to ${skillsDir}. Restart Cline or open a new task to load them.`);

@@ -50,8 +50,11 @@ using `spawn_agent` wherever it says to spawn a reviewer. Never review the
 plan yourself.
 
 Subagents exist only in the Cline CLI and Cline Desktop. In the VS Code or
-JetBrains extension, skip Stage 2 and say so in the report: a review in the
-same context is not a fresh-eyes review.
+JetBrains extension:
+
+- skip Stage 2 and say so in the report: a review in the same context is
+  not a fresh-eyes review;
+- do not ask the delegation question, and keep delegation off.
 
 ## Delegation and parallel agents
 
