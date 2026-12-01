@@ -79,10 +79,13 @@ pipeline modes, because you cannot switch yourself.
 
 ## Not available in Cline
 
-`security-review` and the `run` skill are Claude Code features. Treat them
-as missing specialists:
+`security-review`, `code-review`, `simplify` and the `run` skill are Claude
+Code features. Treat them as missing specialists:
 
 - **Security review:** skip it and list it under "Skipped or not done".
+- **`code-review` and `simplify`:** they only matter when ponytail is
+  missing. Then the code review and the compaction pass are skipped, the
+  rest of Stage 4 step 1 still applies, and the report opens with that.
 - **Running the app:** use the project's own dev-server command.
 
 The installer does fetch `engineering:debug`, `engineering:testing-strategy`

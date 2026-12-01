@@ -36,11 +36,11 @@ Builds a feature or a new project end to end:
 - Plans and review reports go to the project's `docs/` folder.
 - Never commits or pushes unless your request allows it for that run, and never adds AI attribution.
 
-In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). Model tiering and Claude Code's built-in security review are not available there.
+In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). Model tiering and Claude Code's built-in reviews (the security review, and the code review that stands in for a missing ponytail) are not available there.
 
 ## Recommended plugins
 
-autobuild orchestrates these plugins. If one is missing, its stage is skipped and reported.
+autobuild orchestrates these plugins. If one is missing, autobuild tells you before it starts, uses an installed alternative where one exists, and otherwise skips that stage and reports it.
 
 | Plugin | Role |
 |---|---|
@@ -73,6 +73,7 @@ autobuild also uses these when they are present. They come from the Claude plugi
 | [graph-indexer](https://github.com/maquinatech/graph-indexer) | Change impact before planning, picking the tests to run |
 | `anthropic-skills:theme-factory` | Theme for a standalone deck, doc or page |
 | `security-review` (built in) | Security review of risk-bearing changes |
+| `code-review`, `simplify` (built in) | Code review and compaction when ponytail is missing |
 
 ## Development
 

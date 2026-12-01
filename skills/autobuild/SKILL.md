@@ -61,8 +61,9 @@ one line afterwards.
   data, publishing, deploying, paid services, credentials.
 - **Keep the run resumable.** Long runs get compacted and this file may be
   cut short in context. After each stage, tick it off in
-  `<docs dir>/progress.md`, together with the mode and delegation answers
-  and the task board (Stage 3). Keep it out of `plan.md`: reviewers grade
+  `<docs dir>/progress.md`, together with the mode and delegation answers,
+  the missing specialists and what replaces each, and the task board
+  (Stage 3). Keep it out of `plan.md`: reviewers grade
   everything in the plan. If you lose track, re-read `progress.md`,
   `plan.md`, this file and, with delegation on, `references/delegation.md`
   before continuing. Re-read Stages 5 and 6 before
@@ -80,9 +81,10 @@ one line afterwards.
   (an unreachable agent: "state unknown, inspect its files"). To resume,
   read that note and each branch's last commit before dispatching
   anything, then delete the note.
-- **A missing specialist is a skipped stage, not an improvised one.** If a
-  plugin below is not installed, skip its stage and say so in the report.
-  Imitating a reviewer from memory gives the user false confidence.
+- **A missing specialist is never improvised.** If a plugin below is not
+  installed, do what the Stage 0 table says for it: use the installed
+  alternative, or skip its stage. Imitating a reviewer from memory gives
+  the user false confidence.
 
 ## Stage 0 - Intake and sizing
 
@@ -112,7 +114,26 @@ Read the request and the project, then settle five things:
    true, once, at the step that names it.
 4. **Tooling**: which specialists are present (check your skill list and agent
    types for `egm:`, `ponytail:`, `impeccable:`, `taste-skill:`, `unslop:`,
-   `engineering:`, `anthropic-skills:` and `security-review`).
+   `engineering:`, `anthropic-skills:`, `security-review`, and the built-in
+   `code-review` and `simplify` that stand in for ponytail). For each one
+   this run would use and does not have:
+
+   | Missing | Do instead |
+   |---|---|
+   | `egm` | Write the plan to the Stage 1 template; its standards cannot be read. Skip Stage 2: nothing else installed reviews a plan with fresh eyes |
+   | `ponytail` | Build without it, and leave "ponytail full" out of briefs. In Stage 4 step 1, `code-review` reviews and `simplify` compacts; skip whichever is absent. The rest of step 1 still applies |
+   | `taste-skill` | `impeccable:impeccable` builds and reviews the page like any other UI. If it is missing too, its row applies |
+   | `impeccable` | A landing or marketing page goes to taste-skill if that is installed; build any other UI yourself. Skip every impeccable command: `shape`, `animate`, `adapt`, and those in Stage 4 steps 2 to 5. taste-skill's checker, unslop and theme-factory still run |
+   | `unslop`, `anthropic-skills:theme-factory` | Skip that step |
+   | `engineering:testing-strategy` | Write the test list yourself, as for standard work |
+   | `engineering:debug` | Same step without the skill: whoever debugs reproduces the failure and names its cause before any further patch |
+   | `security-review` | Skip it |
+
+   Tell the user before Stage 1, one line per row that applies: what is
+   missing and what the run loses. If the request set fast mode, write it
+   in the decisions log and continue. Otherwise add "continue, or stop to
+   install it?" to the intake batch. The trivial path has no batch and no
+   log: say it in the report.
 
 5. **Delegation and model tiering** (standard and large only): these runs
    are long, so ask the user, in the same batch as the mode question, whether
@@ -296,7 +317,8 @@ time in the main session.
 The order matters: correctness, then compaction, then design. Polishing code
 that the next step deletes is wasted work.
 
-1. **Code** (always): `ponytail:ponytail-review` on the whole change. A
+1. **Code** (always): `ponytail:ponytail-review`, or its Stage 0 stand-in,
+   on the whole change. A
    diff shows no untracked file, and nothing at all in a new project with
    no commit, so name every file the run created (`git status --short`, or
    the plan's `Files:` lines) in the request: new files are reviewed whole.
@@ -312,7 +334,7 @@ that the next step deletes is wasted work.
    project's diff to a file and hand it that. Name the untracked files to
    it as well, as above. It runs after compaction so it
    reads the code that will ship, and it is skipped otherwise because
-   ponytail-review already covers ordinary safety.
+   the code review already covers ordinary safety.
 2. **UI** (if touched): `impeccable:impeccable` with `audit <target>` for
    accessibility, performance and responsiveness, then `critique <target>`,
    fix, then `polish <target>`. A page built with taste-skill is reviewed by
@@ -362,3 +384,6 @@ section that would be empty; a trivial change gets a few lines, not a form:
 ## Skipped or not done           (missing plugins, stages skipped, risks)
 Documents: <docs dir>
 ```
+
+If this run lost its plan review or its code review to a missing
+specialist, say so in the first line of the report, before `## Built`.
