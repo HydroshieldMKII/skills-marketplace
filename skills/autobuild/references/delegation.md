@@ -41,6 +41,10 @@ tools, plugin hooks, and reading the files again. So give small jobs on
 the same files to one agent, and never start an agent for what one
 command does.
 
+**Sonnet is the default.** A task that fits no row goes to sonnet. Pick
+opus up front only when the task matches an opus row, and write the
+reason in its board row; otherwise opus comes only through escalation.
+
 Judge each task on its own difficulty, not its stage: a one-file phase in
 a large project is still a sonnet task. Haiku fits only work with no
 decisions in it; if the brief would have to say "figure out", "decide" or

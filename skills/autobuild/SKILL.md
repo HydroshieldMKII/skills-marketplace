@@ -239,11 +239,27 @@ Then triage every finding. In regular mode, forward the ones that need an
 author decision; in fast mode, decide them all yourself. **Fix** it in the
 plan, **contest** it (wrong given the actual code, say why), or **decline** it (out
 of scope, say why). Every blocker and major is resolved in the plan before any
-code is written. A re-run is optional and capped at one: do it only when
-fixing a blocker changed the design, and only for the reviewer (or EGM
-stage) that raised it.
-A mechanical fix needs none. Reviewers always find something, and a second
-round mostly finds taste.
+code is written.
+
+**One pass, a re-run, or a loop.** The single pass above is the default.
+Reviewers always find something, and a second round mostly finds taste, so
+spend more only where a plan mistake would be expensive:
+
+- **Mechanical fix**: no re-run.
+- **Fixing a blocker changed the design**: re-run once, only the stage or
+  reviewer that raised it.
+- **Loop**, only when both hold: the work is high-stakes (a data migration,
+  an auth or permission model, a public API or wire format, money,
+  concurrency or consistency), *and* a blocker in that area changed the
+  design. Then read `<egm-root>/skills/egm-review-loop/SKILL.md` and run it
+  on that section only (`SemanticTarget`), with the reviewers that raised
+  the blocker, capped at 3 rounds (EGM's default is 5). Its "run another
+  round?" gate is a checkpoint, so pass through it; forward only real
+  decisions in regular mode. At the cap or on churn, fast mode accepts and
+  lists the open findings in the report, and regular mode asks the user.
+
+Write why you re-ran or looped in the decisions log. A loop without that
+justification is a cost the user did not agree to.
 
 ## Stage 3 - Implement
 

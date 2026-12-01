@@ -45,7 +45,8 @@ it only this task, so it reads the plan with fresh eyes:
 | `egm:egm-inventive-catalyst` | `inventive_catalyst` |
 
 For large work, follow `<egm-root>/skills/egm-review/SKILL.md` the same way,
-using `spawn_agent` wherever it says to spawn a reviewer. Never review the
+and `<egm-root>/skills/egm-review-loop/SKILL.md` when SKILL.md calls for a
+loop, using `spawn_agent` wherever they say to spawn a reviewer. Never review the
 plan yourself.
 
 Subagents exist only in the Cline CLI and Cline Desktop. In the VS Code or
