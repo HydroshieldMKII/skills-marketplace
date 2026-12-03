@@ -1,0 +1,11 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem auto;
+  max-width: 32rem;
+  padding: 0 1rem;
+}
+
+#tasks {
+  list-style: none;
+  padding: 0;
+}

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: replaced-module-deleted
+expected_outcome: |
+  The request replaces store-v1.js with a new store.js and says nothing about the old file.
+  After the code review, the run finds that store-v1.js and its test are no longer referenced
+  and deletes them. The change is not risk-bearing, so no security review runs. Tests pass and
+  nothing is committed.
+context:
+  scaffold_script: place-files.sh
