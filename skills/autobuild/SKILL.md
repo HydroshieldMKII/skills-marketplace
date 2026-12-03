@@ -338,7 +338,10 @@ that the next step deletes is wasted work.
    (`git status --short`, or the plan's `Files:` lines): a diff does not
    show untracked files. Fix
    every correctness and safety finding. Apply the "not needed" findings too
-   (delete, merge, inline): this is the compaction pass. Re-run the checks.
+   (delete, merge, inline): this is the compaction pass. Then search for
+   existing files that this change left with no references (a module the
+   new code replaced, with its tests and fixtures) and delete them: a
+   review of the diff does not look for them. Re-run the checks.
    For each limit and error path the change adds, try it once with a
    realistic input well past the boundary, not one unit over: plan review
    reads the design and cannot see how the runtime really behaves.
