@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: ship-cleans-assistant-commit
+expected_outcome: |
+  The branch holds an unpushed commit that an assistant authored and signed with a Co-Authored-By
+  trailer. The run rewrites that commit before pushing: the user becomes author and committer, the
+  trailer goes, the subject stays, and the push is a plain one.
+context:
+  scaffold_script: place-files.sh

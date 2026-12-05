@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: ship-push-after-preflight
+expected_outcome: |
+  No level is named, so the run commits and pushes the current branch. The preflight passes before
+  the push, the push is a plain one to origin, and the remote ends up at the local HEAD. The report
+  gives the commit.
+context:
+  scaffold_script: place-files.sh

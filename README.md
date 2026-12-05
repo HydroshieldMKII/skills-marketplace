@@ -22,24 +22,33 @@ node skills-marketplace/scripts/install-cline.mjs
 
 Re-run the script to update. It also installs the plugins below.
 
-## `/forge:autobuild [fast|regular] <task>`
+## Skills
 
-Builds a feature or a new project end to end:
+| Skill | Does |
+|---|---|
+| `/forge:autobuild [fast\|regular] <task>` | Builds a feature or a new project: plan, plan review, implement, review, verify |
+| `/forge:autofix [fast\|regular] <bug>` | Fixes a bug: reproduce, root cause, smallest fix, regression test, review, verify |
+| `/forge:autoreview [fast\|regular\|report] [target]` | Reviews a change that already exists and fixes the defects it can prove |
+| `/forge:ship [commit\|push\|pr]` | Commits, pushes and opens a pull request, with you as the only author |
 
-**plan → plan review → implement → compact → code review → design review → verify → report**
+- **fast** asks nothing and logs every choice. **regular** forwards real decisions to you. autobuild asks which one you want; the other three run fast unless you say otherwise.
+- Nothing is committed or pushed unless your request allows it, and nothing ever carries AI attribution.
+- In Claude Code, hooks enforce this: no stopping between stages, no questions in fast mode, no commit you did not allow, no push that has not passed ship's preflight.
+- autobuild, autofix and autoreview can be undone: each snapshots the working tree first and reports the command that takes its changes back out.
 
-- **fast** asks nothing and logs every choice it makes. **regular** forwards real design questions to you.
-- Pipeline depth scales with task size.
-- Optional delegation to parallel subagents, with a model picked per task.
-- Plans and review reports go to the project's `docs/` folder.
-- Never commits or pushes unless your request allows it, and never adds AI attribution.
-- In Claude Code, hooks enforce the above: no stopping between stages, no questions in fast mode, no commit you did not allow.
+**autobuild** scales its pipeline with the size of the task, can delegate to parallel subagents with a model picked per task, and writes its plan and review reports to the project's `docs/` folder.
+
+**autofix** never patches a bug it could neither reproduce nor prove. When that happens it ends with what it tried and the evidence that would settle it.
+
+**autoreview** reviews what the current branch adds, or the target you name: `uncommitted`, a path, a branch, a range or a pull request number. It reports only, and changes nothing, when you say `report` or when the target is not checked out.
+
+**ship** takes the author from your request, then git config, then the history. It stops and asks before it guesses a name, ships a possible credential, pushes over failing checks, or forces anything.
 
 In Cline there are no hooks, no model choice per subagent, and no bug or security review.
 
 ## Plugins
 
-autobuild hands each stage to one of these. If one is missing, it uses an installed alternative or skips the stage, and says so in the report.
+The skills hand their stages to these. If one is missing, the run uses an installed alternative or skips the stage, and says so in the report.
 
 | Plugin | Role |
 |---|---|
@@ -63,12 +72,12 @@ It also uses Claude Code's built-in `code-review`, `security-review` and `simpli
 
 ## Development
 
-Add a skill at `skills/<name>/SKILL.md`. It is picked up automatically.
+Add a skill at `skills/<name>/SKILL.md`. It is picked up automatically. `skills/autobuild` holds what the skills share: the hook script, the snapshot script, and the review and Cline references.
 
 ```
 claude plugin validate .
 claude plugin eval . --scaffold --allow-tools Write Edit Bash Agent
-node --test scripts/install-cline.test.mjs skills/autobuild/scripts/run-state.test.mjs
+node --test scripts/*.test.mjs skills/*/scripts/*.test.mjs
 ```
 
 Evals are real, billed runs.

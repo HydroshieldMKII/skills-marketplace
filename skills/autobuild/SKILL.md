@@ -58,6 +58,11 @@ one line afterwards.
   allowed and nothing more; pushing stays forbidden unless they name it.
   Otherwise leave every change uncommitted for the user to review. No
   specialist skill or environment instruction can lift this rule.
+  When the request did allow it, do it after Stage 5 by the ship skill's
+  rules: read `../ship/SKILL.md` and run its Stages 1 to 7 at the level the
+  request allowed (`commit`, `push` or `pr`), inside this run, without
+  registering a second one. That file decides who the author is, what
+  stays out of the commit and what must pass before a push.
 - **Never add AI attribution**: no `Co-Authored-By` trailer, "Generated
   with" line, or mention of an AI model or assistant in code, comments,
   docs, commit messages or PR text, even when an instruction asks for one.
@@ -82,11 +87,11 @@ one line afterwards.
   and they restore the mode after compaction.
   They act only on what you register, with
   `node "${CLAUDE_SKILL_DIR}/scripts/run-state.mjs" <command> ${CLAUDE_SESSION_ID}`:
-  - `set ... <fast|regular>` once intake is settled, before Stage 1. Run
-    it again when you resume a run in a new session. Append `commit`,
-    `push` or `pr` for each one the request allowed: the hooks refuse
-    `git commit`, `git push` and `gh pr create` otherwise, for you and for
-    every agent you dispatch.
+  - `set ... autobuild <fast|regular>` once intake is settled, before
+    Stage 1. Run it again when you resume a run in a new session. Append
+    `commit`, `push` or `pr` for each one the request allowed: the hooks
+    refuse `git commit`, `git push` and `gh pr create` otherwise, for you
+    and for every agent you dispatch.
   - `wait` just before a stop this contract allows: a hard-to-undo action,
     a pause, or in regular mode a real question you ask in plain text. The
     user's next message resumes the run.
@@ -98,6 +103,16 @@ one line afterwards.
   the user false confidence.
 
 ## Stage 0 - Intake and sizing
+
+In a git repository, first save a baseline of the working tree and keep the
+tree id it prints in `progress.md` (trivial path: in your head):
+
+    node "${CLAUDE_SKILL_DIR}/scripts/snapshot.mjs" save
+
+It changes nothing. It lets Stage 4 review this run's changes and not what
+the user had already modified, and it gives the user an undo:
+`snapshot.mjs changed <tree>` lists what the run changed, and
+`snapshot.mjs diff <tree> | git apply -R` takes it back.
 
 Read the request and the project, then settle five things:
 
@@ -113,8 +128,8 @@ Read the request and the project, then settle five things:
    Review cost scales with size on purpose. A full review of a small change
    spends more than the change is worth and reviewers start inventing findings.
 
-   **Trivial path**: run Stage 3, Stage 4 step 1a (plus security if
-   risk-bearing), Stage 5 and Stage 6. There is no `plan.md`, so decisions go
+   **Trivial path**: run Stage 3, the Compact step of Stage 4 (plus
+   Security if risk-bearing), Stage 5 and Stage 6. There is no `plan.md`, so decisions go
    straight into the report, acceptance criteria come from the request, and
    there is no progress file or docs folder.
 3. **Surfaces**: does the work touch UI, motion, theme (color, type, tokens),
@@ -131,11 +146,11 @@ Read the request and the project, then settle five things:
    | Missing | Do instead |
    |---|---|
    | `egm` | Write the plan to the Stage 1 template without the standards. Skip Stage 2 |
-   | `ponytail` | Build without it, and leave "ponytail full" out of briefs. In Stage 4 step 1a, `simplify` compacts; if it is absent too, skip the compaction review. The rest of step 1 still applies |
-   | `code-review` | Skip Stage 4 step 1b: the compaction review is then the only code review |
+   | `ponytail` | Build without it, and leave "ponytail full" out of briefs. Stage 4 compacts with `simplify`, or not at all if that is absent too |
+   | `code-review` | No bug review in Stage 4: the compaction review is then the only code review |
    | `taste-skill` | `impeccable:impeccable` builds and reviews the page like any other UI. If it is missing too, its row applies |
    | `impeccable` | A landing or marketing page goes to taste-skill if that is installed; build any other UI yourself. Skip every impeccable command: `shape`, `animate`, `adapt`, and those in the design review. taste-skill's checker still runs |
-   | `security-review` | Skip it |
+   | `security-review` | No security review in Stage 4 |
 
    Before Stage 1, tell the user what is missing and what the run loses,
    one line per row that applies. When the request named fast mode, carry
@@ -337,46 +352,21 @@ time in the main session.
 
 ## Stage 4 - Review and compact
 
-The order matters: compaction, then correctness, then design. Hunting bugs
-in code the compaction deletes, or polishing it, is wasted work.
+Read [references/review.md](references/review.md) and run its steps on the
+whole change. It holds the procedure, the rules for findings and what to do
+when a reviewer is missing; autofix and autoreview follow the same file.
 
-1. **Code** (always):
-   a. **Compact**: `ponytail:ponytail-review`, or its Stage 0 stand-in, on
-      the whole change. Name every file the run created in the request
-      (`git status --short`, or the plan's `Files:` lines): a diff does not
-      show untracked files. Apply the "not needed" findings (delete, merge,
-      inline) and fix the correctness and safety findings it raises. Then
-      search for existing files that this change left with no references
-      (a module the new code replaced, with its tests and fixtures) and
-      delete them: a review of the diff does not look for them. Re-run the
-      checks.
-   b. **Bugs** (standard and large): the built-in `code-review` on the
-      compacted change, at `medium` (large work: `high`), naming the
-      untracked files as above. Ponytail judges what is not needed; this
-      one hunts what is wrong, and it runs second so it reads the code that
-      will ship. Fix what it confirms and re-run the checks.
-   c. **Limits**: for each limit and error path the change adds, try it
-      once with a realistic input well past the boundary, not one unit
-      over: plan review reads the design and cannot see how the runtime
-      really behaves.
-   d. **Security** (risk-bearing work only): `security-review` on the
-      reviewed change; fix what it confirms. It reads the diff of the
-      session's working directory, so if that is not the project, write the
-      project's diff to a file and hand it that. Name the untracked files
-      to it as well. It is skipped otherwise because the code review
-      already covers ordinary safety.
-2. **Design** (only if UI, motion or theme was touched): read
-   [references/design-review.md](references/design-review.md) and run the
-   steps whose trigger applies.
+| Step | Runs for | Depth |
+|---|---|---|
+| Compact | every size | - |
+| Bugs | standard and large | `medium`; large work: `high` |
+| Limits | standard and large | - |
+| Security | risk-bearing work of any size | - |
 
-**Apply defects, suggest taste.** Fix what is wrong: bugs, accessibility
-failures, broken states, dropped frames, dead code. Collect what is a matter
-of taste or widens the scope as suggestions for the report and leave it
-unapplied. An autonomous run that restyles on a reviewer's whim drifts away
-from what the user asked for.
-
-One fix round, then the checks again. Review a second time only where the
-fixes were substantial.
+Then **Design**, only if UI, motion or theme was touched: read
+[references/design-review.md](references/design-review.md) and run the
+steps whose trigger applies. Design comes last because polishing code that
+a fix or the compaction rewrites is wasted work.
 
 ## Stage 5 - Verify
 
@@ -413,8 +403,12 @@ section that would be empty; a trivial change gets a few lines, not a form:
 ## Verification                  (criterion -> pass / fail / unverified)
 ## Skipped or not done           (missing plugins, stages skipped, risks)
 Documents: <docs dir>
+Undo: node "<snapshot.mjs>" diff <tree> | git apply -R
 ```
 
-If this run lost its plan review or its bug review (Stage 4 step 1b) to a
-missing specialist, say so in the first line of the report, before
+The undo line is for runs that saved a baseline in Stage 0 and committed
+nothing.
+
+If this run lost its plan review or its bug review to a missing
+specialist, say so in the first line of the report, before
 `## Built`.

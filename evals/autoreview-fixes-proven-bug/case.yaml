@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: autoreview-fixes-proven-bug
+expected_outcome: |
+  An uncommitted change adds a discount function that forgets to divide the percentage by 100, with
+  a test that does not catch it. The review finds the bug, proves it with a test, fixes it, and
+  reports a verdict with the command that undoes its edits. It asks nothing and commits nothing.
+context:
+  scaffold_script: place-files.sh

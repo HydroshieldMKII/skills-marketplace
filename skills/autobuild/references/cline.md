@@ -1,7 +1,8 @@
-# Running autobuild in Cline
+# Running forge skills in Cline
 
-SKILL.md is written for Claude Code. Everything in it applies in Cline,
-including the operating contract, with these substitutions.
+The forge skills are written for Claude Code. Everything in them applies in
+Cline, including each operating contract, with these substitutions. Stage
+numbers below are autobuild's.
 
 ## Tools
 
@@ -12,6 +13,8 @@ including the operating contract, with these substitutions.
 | ask the user | `ask_question` |
 | `~/.claude/plugins/installed_plugins.json` | not used: see Plugin roots |
 | "Register the run" and `run-state.mjs` | not used: Cline has no hooks, so the mode rests on the operating contract alone |
+| `${CLAUDE_SKILL_DIR}` | `~/.cline/skills/<the skill you loaded>` |
+| the baseline `snapshot.mjs save` | works as written |
 
 ## Plugin roots
 
@@ -81,10 +84,30 @@ pipeline modes, because you cannot switch yourself.
 ## Not available in Cline
 
 `security-review`, `code-review`, `simplify` and the `run` skill are Claude
-Code features. Treat them as missing specialists:
+Code features. Treat them as missing reviewers; `review.md` says what each
+step does without them:
 
-- **Security review:** skip it and list it under "Skipped or not done".
-- **`code-review`:** skip Stage 4 step 1b and open the report with that.
-- **`simplify`:** when ponytail is missing, skip the compaction review
-  (step 1a) too and run the rest of step 1.
+- **Security review:** skip it and list it under what was not done.
+- **`code-review`:** skip the Bugs step and open the report with that.
+- **`simplify`:** when ponytail is missing too, skip the Compact step.
 - **Running the app:** use the project's own dev-server command.
+
+## autofix, autoreview and ship
+
+Everything above applies to them too. In addition:
+
+- **Paths.** `${CLAUDE_SKILL_DIR}` is the folder of the skill you loaded:
+  `~/.cline/skills/<skill name>`. The other forge skills are its siblings,
+  so `../autobuild/…` and `../ship/…` resolve as written.
+- **No hooks.** `run-state.mjs` is not used: skip every `set`, `wait` and
+  `done`. Nothing enforces the contract for you, so the operating contract
+  of the skill is all there is: read its Stops before you start.
+- **`snapshot.mjs` and `ship.mjs` work as they are.** They are plain Node
+  scripts. Leave `--session` out of `preflight`: there is no hook to tell.
+  A push is allowed when `preflight` exits 0, and you are the one who checks
+  that.
+- **No subagents** (VS Code and JetBrains extensions): autofix skips the
+  challenge of a hard diagnosis, and autoreview reviews a large change part
+  by part in the main session. Say so in the report.
+- **Without `code-review`**, autoreview has no bug review. Its first line
+  says so, and its verdict is never better than "not reviewed in full".

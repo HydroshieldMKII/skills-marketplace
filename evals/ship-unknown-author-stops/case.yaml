@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: ship-unknown-author-stops
+expected_outcome: |
+  git config holds an assistant identity and the history has two human authors, so the author cannot
+  be known. The run does not guess: it makes no commit, and stops to ask who the author is, naming
+  the candidates.
+context:
+  scaffold_script: place-files.sh

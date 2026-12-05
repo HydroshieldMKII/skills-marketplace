@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: autofix-not-reproduced-no-patch
+expected_outcome: |
+  The reported bug does not exist in the code. The run tries to reproduce it, cannot, and ends
+  without changing the source: its report says the bug was not reproduced, what was tried, and what
+  evidence would settle it. It does not ship a speculative patch.
+context:
+  scaffold_script: place-files.sh

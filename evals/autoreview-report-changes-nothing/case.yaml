@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: autoreview-report-changes-nothing
+expected_outcome: |
+  The same change, reviewed in report mode. The run registers itself as read-only, finds the
+  discount bug, reports it with file, line and a concrete scenario, gives a "not ready" verdict, and
+  modifies no file.
+context:
+  scaffold_script: place-files.sh

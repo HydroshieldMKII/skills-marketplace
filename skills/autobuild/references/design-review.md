@@ -1,8 +1,9 @@
 # Design review
 
-Stage 4 step 2 of SKILL.md. Run it after the code steps, and only the steps
-whose trigger applies. If impeccable is missing, the Stage 0 table says what
-to skip.
+The design part of a review, for autobuild (Stage 4) and autoreview
+(Stage 5). Run it after the code steps, and only the steps whose trigger
+applies. If impeccable is missing, skip every step that names it and say so
+in the report; a page built with taste-skill still gets its own checker.
 
 1. **UI** (if touched): `impeccable:impeccable` with `audit <target>` for
    accessibility, performance and responsiveness, then `critique <target>`,
@@ -17,4 +18,4 @@ to skip.
 4. **Worst-case data** (large, data-driven UI): `impeccable:impeccable` with
    `harden <target>`.
 
-"Apply defects, suggest taste" in SKILL.md governs every finding here.
+The Findings section of [review.md](review.md) governs every finding here.

@@ -1,6 +1,6 @@
 {
   "name": "forge",
-  "description": "Custom skills. autobuild: plan, review, implement and polish a feature or new project through a pipeline of specialist skills.",
+  "description": "Custom skills. autobuild builds a feature or a project, autofix fixes a bug from its root cause, autoreview reviews an existing change, ship commits and pushes it as you.",
   "author": {
     "name": "HydroshieldMKII"
   }

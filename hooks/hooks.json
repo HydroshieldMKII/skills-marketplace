@@ -1,5 +1,5 @@
 {
-  "description": "Holds an autobuild run to its contract: no stopping between stages, no questions in fast mode, no commit the request did not allow, and the mode restored after compaction.",
+  "description": "Holds a forge run (autobuild, autofix, autoreview, ship) to its contract: no stopping between stages, no questions in fast mode, no commit, push or pull request the request did not allow, no push that has not passed preflight, no edits in a read-only run, and the mode restored after compaction.",
   "hooks": {
     "Stop": [
       {
@@ -13,6 +13,12 @@
         "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook bash" }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook edit" }
         ]
       },
       {

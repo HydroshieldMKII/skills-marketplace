@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: autofix-reproduces-before-fixing
+expected_outcome: |
+  A reported bug with a clear symptom. The run watches a reproduction fail before it edits the
+  source, names the root cause with a file and a line, fixes it with the smallest change, keeps the
+  reproduction as a regression test, and passes the suite. It asks nothing and commits nothing.
+context:
+  scaffold_script: place-files.sh
