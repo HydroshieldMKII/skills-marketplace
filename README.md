@@ -71,7 +71,6 @@ autobuild also uses these when they are present.
 | `code-review` (built in) | Bug review of the compacted change |
 | `security-review` (built in) | Security review of risk-bearing changes |
 | `simplify` (built in) | Compaction when ponytail is missing |
-| [graph-indexer](https://github.com/maquinatech/graph-indexer) | Change impact before planning, picking the tests to run |
 
 ## Development
 

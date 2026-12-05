@@ -71,7 +71,6 @@ writers finish, or mark them "state unknown, inspect its files".
 
 Approving a `spawn_agent` call approves everything that subagent does, so
 give each agent exact files and the operating contract in its brief.
-Subagents get no MCP tools, so run graph-indexer checks yourself.
 
 ## Plan and Act modes
 

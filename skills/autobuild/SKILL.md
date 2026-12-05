@@ -184,10 +184,9 @@ Explore before writing. In an existing project find the patterns, helpers,
 callers and tests the change must reuse or touch. In a new project pick the
 stack: what the user named, otherwise the boring mainstream choice, logged.
 
-- **Changing code other code relies on** (existing project, graph-indexer
-  tools present): run `change_impact` on the symbols you will change and put
-  the callers and tests it names into the plan. Skip it for purely additive
-  work; there is nothing to break.
+- **Changing code other code relies on** (existing project): search for the
+  callers and tests of each symbol you will change and put them into the
+  plan. Skip it for purely additive work; there is nothing to break.
 - **Tests**: write the test list into the acceptance criteria and the
   per-phase checks: one check per phase, plus one test per error path and
   limit when the work is large or risk-bearing.
@@ -381,9 +380,9 @@ fixes were substantial.
 
 ## Stage 5 - Verify
 
-Run the full test suite and build. If the suite is too slow to run whole and
-graph-indexer is present, run `check_changes` and the tests it names instead,
-and say so in the report. For UI, start the app and look at it (the
+Run the full test suite and build. If the suite is too slow to run whole,
+run the tests that cover the files the change touched instead, and say so
+in the report. For UI, start the app and look at it (the
 `run` skill, or the project's dev server and a browser). Then walk the
 acceptance criteria (in `plan.md`, or wherever Stage 0 put them) and mark
 each one pass, fail, or unverified.
