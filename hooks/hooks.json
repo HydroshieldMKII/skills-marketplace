@@ -1,5 +1,5 @@
 {
-  "description": "Keeps an autobuild run in its mode: no stopping between stages, no questions in fast mode, and the mode restored after compaction.",
+  "description": "Holds an autobuild run to its contract: no stopping between stages, no questions in fast mode, no commit the request did not allow, and the mode restored after compaction.",
   "hooks": {
     "Stop": [
       {
@@ -9,6 +9,12 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook bash" }
+        ]
+      },
       {
         "matcher": "AskUserQuestion",
         "hooks": [

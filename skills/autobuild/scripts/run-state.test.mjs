@@ -7,6 +7,9 @@ import { join } from "node:path";
 process.env.FORGE_AUTOBUILD_STATE_DIR = mkdtempSync(join(tmpdir(), "run-state-"));
 const { run } = await import("./run-state.mjs");
 
+const bash = (id, command) =>
+  run(["hook", "bash"], JSON.stringify({ session_id: id, tool_input: { command } }))?.hookSpecificOutput.permissionDecision;
+
 const hook = (name, id, now) => run(["hook", name], JSON.stringify({ session_id: id }), now);
 
 test("hooks do nothing without a run", () => {
@@ -51,4 +54,17 @@ test("the fourth stop in a row goes through, and the count resets with time", ()
 test("rejects a bad mode and an unsubstituted session id", () => {
   assert.throws(() => run(["set", "s6", "quick"]));
   assert.throws(() => run(["set", "${CLAUDE_SESSION_ID}", "fast"]));
+});
+
+test("commit, push and pull request are refused unless the request allowed them", () => {
+  assert.equal(bash("none", "git commit -m x"), undefined);
+  run(["set", "s7", "fast"]);
+  for (const command of ["git commit -m x", "cd app && git -C . commit -am x", "git push origin main", "gh pr create --fill"])
+    assert.equal(bash("s7", command), "deny", command);
+  for (const command of ["git status", "git stash push", "git log --grep=commit", "npm test"])
+    assert.equal(bash("s7", command), undefined, command);
+  run(["set", "s7", "fast", "commit"]);
+  assert.equal(bash("s7", "git commit -m x"), undefined);
+  assert.equal(bash("s7", "git push"), "deny");
+  assert.throws(() => run(["set", "s7", "fast", "deploy"]));
 });

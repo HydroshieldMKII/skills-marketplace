@@ -14,9 +14,6 @@ const specialists = {
   ponytail: ["DietrichGebert/ponytail", "skills"],
   impeccable: ["pbakaus/impeccable", ".agents/skills"], // its host-neutral build
   "taste-skill": ["Leonxlnx/taste-skill", "skills"],
-  unslop: ["heydamir/unslop", "skills"],
-  engineering: ["anthropics/knowledge-work-plugins", "engineering/skills", ["debug", "testing-strategy"]],
-  "anthropic-skills": ["anthropics/skills", "skills", ["theme-factory"]],
 };
 
 // Cline requires a skill's folder name to equal its frontmatter name.

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Run state of an autobuild run, and the Claude Code hooks that enforce it.
 //
-// The skill calls:   run-state.mjs set <session> <fast|regular>
+// The skill calls:   run-state.mjs set <session> <fast|regular> [commit] [push] [pr]
 //                    run-state.mjs wait <session>     (before a stop the contract allows)
 //                    run-state.mjs done <session>     (before the final report)
-// hooks/hooks.json calls:  run-state.mjs hook <stop|ask|prompt|compact>   (event JSON on stdin)
+// hooks/hooks.json calls:  run-state.mjs hook <stop|ask|bash|prompt|compact>   (event JSON on stdin)
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -66,6 +66,24 @@ const hooks = {
     };
   },
 
+  // Bash: commit, push and pull request only when the request allowed them.
+  // Runs in subagents too, which is the point: a brief cannot enforce this.
+  bash({ session_id: id, tool_input }) {
+    const state = read(id);
+    if (!state) return;
+    const command = tool_input?.command || "";
+    const git = command.match(/\bgit\b(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+(commit|push)\b/)?.[1];
+    const action = git || (/\bgh\s+pr\s+create\b/.test(command) ? "pr" : undefined);
+    if (!action || state.allow?.includes(action)) return;
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `The request for this autobuild run did not allow "${action}". Leave the change uncommitted for the user to review and say so in the report.`,
+      },
+    };
+  },
+
   // The user answered: a waiting run is running again.
   prompt({ session_id: id }) {
     const state = read(id);
@@ -85,19 +103,20 @@ const hooks = {
 };
 
 export function run(argv, stdin, now = Date.now()) {
-  const [command, a, b] = argv;
+  const [command, a, b, ...allow] = argv;
   if (command === "hook") return hooks[a]?.(JSON.parse(stdin || "{}"), now);
   if (!a || a.includes("$")) throw new Error("run-state: missing session id");
   if (command === "set") {
     if (b !== "fast" && b !== "regular") throw new Error("run-state: mode must be fast or regular");
-    write(a, { mode: b, status: "running" });
+    if (allow.some((x) => !["commit", "push", "pr"].includes(x))) throw new Error("run-state: allow only commit, push, pr");
+    write(a, { mode: b, status: "running", allow });
   } else if (command === "wait") {
     const state = read(a);
     if (state) write(a, { ...state, status: "waiting" });
   } else if (command === "done") {
     rmSync(file(a), { force: true });
   } else {
-    throw new Error("run-state: usage: set <session> <fast|regular> | wait <session> | done <session>");
+    throw new Error("run-state: usage: set <session> <fast|regular> [commit] [push] [pr] | wait <session> | done <session>");
   }
   return `autobuild run state: ${command}`;
 }

@@ -2,7 +2,7 @@
 name: autobuild
 description: >
   Builds a feature or a new project end to end: plan, fresh-eyes plan review
-  (EGM), minimal implementation and code review (ponytail), then design,
+  (EGM), minimal implementation (ponytail), code review, then design,
   motion and theme review. Regular mode forwards design questions to the
   user; fast mode decides and logs every choice.
 argument-hint: "[fast|regular] <what to build>"
@@ -28,6 +28,7 @@ file names Claude Code tools and plugins; that file maps each one to Cline.
 The pipeline runs in one of two modes. Take the mode from the request
 ("fast", "don't ask me", "regular", "ask me"); otherwise ask at intake,
 unless the work is trivial: that path has no gates, so run it as fast.
+A request that names fast mode gets no intake question at all.
 
 - **Regular**: specialist skills contain human gates (EGM design choices and
   review findings that need an author, impeccable menus, "which option?").
@@ -47,8 +48,9 @@ report; see Stage 0). The log is what makes fast mode safe: the user can overrul
 one line afterwards.
 
 - **Ask at intake only what changes what gets built** and neither the request
-  nor the code settles it. One batch, together with the mode and
-  delegation questions of Stage 0. In fast mode, assume and log instead.
+  nor the code settles it. One batch, together with the mode, delegation
+  and missing-specialist questions of Stage 0. In fast mode, assume and log
+  instead.
 - **With delegation on, you orchestrate and agents do the work**: see
   [references/delegation.md](references/delegation.md).
 - **Never commit, push or open a pull request**, unless the user's own
@@ -72,24 +74,19 @@ one line afterwards.
   you verify: in a long run they are the first part of this file to drop
   out of context.
 - **Pausing** a standard or large run (the user says stop, or a usage
-  limit cuts the run; then do this on your next turn). Message each running writer (SendMessage) to stop
-  and report the files it touched, its state and its next step; if the user
-  allowed commits, it also commits its work as WIP on its own branch. On
-  the task board (before Stage 3: in the PAUSED note), set running reviews,
-  searches and prep to "ready, re-run from scratch" and ignore their late
-  output. Above the
-  task board in `progress.md`, add a PAUSED note naming every branch,
-  worktree and untracked file the run made, and what each writer reported
-  (an unreachable agent: "state unknown, inspect its files"). To resume,
-  read that note and each branch's last commit before dispatching
-  anything, then delete the note.
+  limit cut the run): read [references/pausing.md](references/pausing.md)
+  and follow it before you stop.
 - **Register the run** (standard and large, Claude Code only). The plugin's
-  hooks enforce the mode: they refuse a stop between stages, refuse
-  `AskUserQuestion` in fast mode, and restore the mode after compaction.
+  hooks enforce the contract: they refuse a stop between stages,
+  `AskUserQuestion` in fast mode and commits the request did not allow,
+  and they restore the mode after compaction.
   They act only on what you register, with
   `node "${CLAUDE_SKILL_DIR}/scripts/run-state.mjs" <command> ${CLAUDE_SESSION_ID}`:
-  - `set ... <fast|regular>` once the intake batch is answered, before
-    Stage 1. Run it again when you resume a run in a new session.
+  - `set ... <fast|regular>` once intake is settled, before Stage 1. Run
+    it again when you resume a run in a new session. Append `commit`,
+    `push` or `pr` for each one the request allowed: the hooks refuse
+    `git commit`, `git push` and `gh pr create` otherwise, for you and for
+    every agent you dispatch.
   - `wait` just before a stop this contract allows: a hard-to-undo action,
     a pause, or in regular mode a real question you ask in plain text. The
     user's next message resumes the run.
@@ -116,7 +113,7 @@ Read the request and the project, then settle five things:
    Review cost scales with size on purpose. A full review of a small change
    spends more than the change is worth and reviewers start inventing findings.
 
-   **Trivial path**: run Stage 3, Stage 4 step 1 (plus security if
+   **Trivial path**: run Stage 3, Stage 4 step 1a (plus security if
    risk-bearing), Stage 5 and Stage 6. There is no `plan.md`, so decisions go
    straight into the report, acceptance criteria come from the request, and
    there is no progress file or docs folder.
@@ -127,32 +124,30 @@ Read the request and the project, then settle five things:
    specialist costs context and time, so call one only when its trigger is
    true, once, at the step that names it.
 4. **Tooling**: which specialists are present (check your skill list and agent
-   types for `egm:`, `ponytail:`, `impeccable:`, `taste-skill:`, `unslop:`,
-   `engineering:`, `anthropic-skills:`, `security-review`, and the built-in
-   `code-review` and `simplify` that stand in for ponytail). For each one
+   types for `egm:`, `ponytail:`, `impeccable:`, `taste-skill:`, and the
+   built-in `code-review`, `security-review` and `simplify`). For each one
    this run would use and does not have:
 
    | Missing | Do instead |
    |---|---|
    | `egm` | Write the plan to the Stage 1 template without the standards. Skip Stage 2 |
-   | `ponytail` | Build without it, and leave "ponytail full" out of briefs. In Stage 4 step 1, `code-review` reviews and `simplify` compacts; skip whichever is absent. The rest of step 1 still applies |
+   | `ponytail` | Build without it, and leave "ponytail full" out of briefs. In Stage 4 step 1a, `simplify` compacts; if it is absent too, skip the compaction review. The rest of step 1 still applies |
+   | `code-review` | Skip Stage 4 step 1b: the compaction review is then the only code review |
    | `taste-skill` | `impeccable:impeccable` builds and reviews the page like any other UI. If it is missing too, its row applies |
-   | `impeccable` | A landing or marketing page goes to taste-skill if that is installed; build any other UI yourself. Skip every impeccable command: `shape`, `animate`, `adapt`, and those in Stage 4 steps 2 to 5. taste-skill's checker, unslop and theme-factory still run |
-   | `unslop`, `anthropic-skills:theme-factory` | Skip that step |
-   | `engineering:testing-strategy` | Write the test list yourself, as for standard work |
-   | `engineering:debug` | Same step without the skill: whoever debugs reproduces the failure and names its cause before any further patch |
+   | `impeccable` | A landing or marketing page goes to taste-skill if that is installed; build any other UI yourself. Skip every impeccable command: `shape`, `animate`, `adapt`, and those in the design review. taste-skill's checker still runs |
    | `security-review` | Skip it |
 
    Before Stage 1, tell the user what is missing and what the run loses,
-   one line per row that applies, and ask in the intake batch whether to
-   continue without it or stop to install it. Ask in both modes, and log
-   the answer. The trivial path has no batch and no log: say it in the
-   report.
+   one line per row that applies. When the request named fast mode, carry
+   on without asking and log it. Otherwise ask in the intake batch whether
+   to continue without it or stop to install it, and log the answer. The
+   trivial path has no batch and no log: say it in the report.
 
 5. **Delegation and model tiering** (standard and large only): these runs
    are long, so ask the user, in the same batch as the mode question, whether
    to delegate work to tiered subagents. If the request already says, do not
-   ask. A yes turns **delegation on** for the run: read
+   ask. If it named fast mode and says nothing, do not ask either: delegate
+   large work, keep standard work in the main session, and log it. A yes turns **delegation on** for the run: read
    [references/delegation.md](references/delegation.md) now and follow it
    for every Agent call from here on, Stage 2 reviewers included. It
    holds the model tier table, the dispatch loop and the brief.
@@ -193,10 +188,9 @@ stack: what the user named, otherwise the boring mainstream choice, logged.
   tools present): run `change_impact` on the symbols you will change and put
   the callers and tests it names into the plan. Skip it for purely additive
   work; there is nothing to break.
-- **Large work only**: run `engineering:testing-strategy` once and fold its
-  result into the acceptance criteria and the per-phase checks. For standard
-  work write the test list yourself: one check per phase, plus one test per
-  error path and limit when the work is risk-bearing.
+- **Tests**: write the test list into the acceptance criteria and the
+  per-phase checks: one check per phase, plus one test per error path and
+  limit when the work is large or risk-bearing.
 
 Read `<egm-root>/resources/document_standards/feature-spec-standard.md`,
 `implementation-readiness-standard.md` and `zoom-out-standard.md` first:
@@ -325,10 +319,10 @@ time in the main session.
 - Run each phase's check before anything that depends on it. When the plan
   turns out wrong, fix `plan.md` and log it instead of drifting.
 - When a check still fails after one honest fix attempt, stop guessing.
-  With delegation on, dispatch a debugging agent (sonnet, high; opus if it
-  fails) whose brief
-  says to use `engineering:debug`; with it off, run that skill yourself. A
-  third blind patch usually hides the cause instead of removing it.
+  Whoever debugs reproduces the failure and names its cause before any
+  further patch: with delegation on, a debugging agent (sonnet, high; opus
+  if it fails) whose brief says so; with it off, you. A third blind patch
+  usually hides the cause instead of removing it.
 - Load the build-time specialist for each surface:
 
   | Surface | Specialist |
@@ -344,42 +338,37 @@ time in the main session.
 
 ## Stage 4 - Review and compact
 
-The order matters: correctness, then compaction, then design. Polishing code
-that the next step deletes is wasted work.
+The order matters: compaction, then correctness, then design. Hunting bugs
+in code the compaction deletes, or polishing it, is wasted work.
 
-1. **Code** (always): `ponytail:ponytail-review`, or its Stage 0 stand-in,
-   on the whole change. Name every file the run created in the request
-   (`git status --short`, or the plan's `Files:` lines): a diff does not
-   show untracked files. Fix
-   every correctness and safety finding. Apply the "not needed" findings too
-   (delete, merge, inline): this is the compaction pass. Then search for
-   existing files that this change left with no references (a module the
-   new code replaced, with its tests and fixtures) and delete them: a
-   review of the diff does not look for them. Re-run the checks.
-   For each limit and error path the change adds, try it once with a
-   realistic input well past the boundary, not one unit over: plan review
-   reads the design and cannot see how the runtime really behaves.
-   **Security** (risk-bearing work only): then run `security-review` on the
-   compacted change and fix what it confirms. It reads the diff of the
-   session's working directory, so if that is not the project, write the
-   project's diff to a file and hand it that. Name the untracked files to
-   it as well, as above. It runs after compaction so it
-   reads the code that will ship, and it is skipped otherwise because
-   the code review already covers ordinary safety.
-2. **UI** (if touched): `impeccable:impeccable` with `audit <target>` for
-   accessibility, performance and responsiveness, then `critique <target>`,
-   fix, then `polish <target>`. A page built with taste-skill is reviewed by
-   its own checker and finish gate instead of `critique`.
-3. **Motion** (if touched): `impeccable:impeccable` with
-   `optimize <target>` when something drops frames, and `quieter <target>`
-   when a review says there is too much motion. Do not review motion again:
-   step 2's `audit` and Stage 3's `animate` cover it.
-4. **Theme** (if color, type or tokens changed): `impeccable:impeccable` with
-   `colorize` or `typeset` on the affected target. If the result still reads
-   as generic AI output, `unslop:unslop`. For a themed standalone artifact
-   (deck, doc, single HTML page) use `anthropic-skills:theme-factory`.
-5. **Worst-case data** (large, data-driven UI): `impeccable:impeccable` with
-   `harden <target>`.
+1. **Code** (always):
+   a. **Compact**: `ponytail:ponytail-review`, or its Stage 0 stand-in, on
+      the whole change. Name every file the run created in the request
+      (`git status --short`, or the plan's `Files:` lines): a diff does not
+      show untracked files. Apply the "not needed" findings (delete, merge,
+      inline) and fix the correctness and safety findings it raises. Then
+      search for existing files that this change left with no references
+      (a module the new code replaced, with its tests and fixtures) and
+      delete them: a review of the diff does not look for them. Re-run the
+      checks.
+   b. **Bugs** (standard and large): the built-in `code-review` on the
+      compacted change, at `medium` (large work: `high`), naming the
+      untracked files as above. Ponytail judges what is not needed; this
+      one hunts what is wrong, and it runs second so it reads the code that
+      will ship. Fix what it confirms and re-run the checks.
+   c. **Limits**: for each limit and error path the change adds, try it
+      once with a realistic input well past the boundary, not one unit
+      over: plan review reads the design and cannot see how the runtime
+      really behaves.
+   d. **Security** (risk-bearing work only): `security-review` on the
+      reviewed change; fix what it confirms. It reads the diff of the
+      session's working directory, so if that is not the project, write the
+      project's diff to a file and hand it that. Name the untracked files
+      to it as well. It is skipped otherwise because the code review
+      already covers ordinary safety.
+2. **Design** (only if UI, motion or theme was touched): read
+   [references/design-review.md](references/design-review.md) and run the
+   steps whose trigger applies.
 
 **Apply defects, suggest taste.** Fix what is wrong: bugs, accessibility
 failures, broken states, dropped frames, dead code. Collect what is a matter
@@ -400,6 +389,15 @@ acceptance criteria (in `plan.md`, or wherever Stage 0 put them) and mark
 each one pass, fail, or unverified.
 A criterion you could not check is "unverified", never "pass".
 
+**Large work: a second pair of eyes.** You built this, so you read the
+criteria the way you implemented them. Dispatch one new agent (never a
+fork; sonnet, medium with delegation on) with only the project path and the
+acceptance criteria. It changes no file, checks each criterion by running
+or reading the real thing, and returns pass, fail or unverified with its
+evidence: a command and its output, or a file and line. Where it disagrees
+with you, its verdict stands unless your evidence is stronger. Fix the
+fails, one round, and re-run the checks.
+
 ## Stage 6 - Report
 
 Run `done` (see "Register the run") first, or the stop after the report is
@@ -418,5 +416,6 @@ section that would be empty; a trivial change gets a few lines, not a form:
 Documents: <docs dir>
 ```
 
-If this run lost its plan review or its code review to a missing
-specialist, say so in the first line of the report, before `## Built`.
+If this run lost its plan review or its bug review (Stage 4 step 1b) to a
+missing specialist, say so in the first line of the report, before
+`## Built`.
