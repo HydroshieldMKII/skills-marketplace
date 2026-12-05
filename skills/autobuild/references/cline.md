@@ -11,6 +11,7 @@ including the operating contract, with these substitutions.
 | Agent tool, subagent of a given type | `spawn_agent` (see Reviewers below) |
 | ask the user | `ask_question` |
 | `~/.claude/plugins/installed_plugins.json` | not used: see Plugin roots |
+| "Register the run" and `run-state.mjs` | not used: Cline has no hooks, so the mode rests on the operating contract alone |
 
 ## Plugin roots
 

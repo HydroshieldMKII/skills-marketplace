@@ -37,7 +37,9 @@ unless the work is trivial: that path has no gates, so run it as fast.
   questions, so pass through them without asking.
 - **Fast**: you are the author's delegate. At every gate and for every
   reviewer recommendation, apply the best option yourself and never prompt.
-  In fast mode the only stops are the hard-to-undo actions below.
+  In fast mode the only stops are the hard-to-undo actions below. A
+  finished stage, a status update or "want me to continue?" is not one:
+  never end your turn before the Stage 6 report.
 
 In both modes write every choice, whoever made it, in the decisions log of the
 plan (for a handed-in plan, in `progress.md`; for a trivial change, in the
@@ -81,6 +83,18 @@ one line afterwards.
   (an unreachable agent: "state unknown, inspect its files"). To resume,
   read that note and each branch's last commit before dispatching
   anything, then delete the note.
+- **Register the run** (standard and large, Claude Code only). The plugin's
+  hooks enforce the mode: they refuse a stop between stages, refuse
+  `AskUserQuestion` in fast mode, and restore the mode after compaction.
+  They act only on what you register, with
+  `node "${CLAUDE_SKILL_DIR}/scripts/run-state.mjs" <command> ${CLAUDE_SESSION_ID}`:
+  - `set ... <fast|regular>` once the intake batch is answered, before
+    Stage 1. Run it again when you resume a run in a new session.
+  - `wait` just before a stop this contract allows: a hard-to-undo action,
+    a pause, or in regular mode a real question you ask in plain text. The
+    user's next message resumes the run.
+  - `done` just before you write the Stage 6 report, or when the user
+    abandons the run.
 - **A missing specialist is never improvised.** If a plugin below is not
   installed, do what the Stage 0 table says for it: use the installed
   alternative, or skip its stage. Imitating a reviewer from memory gives
@@ -387,6 +401,9 @@ each one pass, fail, or unverified.
 A criterion you could not check is "unverified", never "pass".
 
 ## Stage 6 - Report
+
+Run `done` (see "Register the run") first, or the stop after the report is
+refused.
 
 End with this structure, short enough to read in one pass. Leave out any
 section that would be empty; a trivial change gets a few lines, not a form:

@@ -1,0 +1,35 @@
+{
+  "description": "Keeps an autobuild run in its mode: no stopping between stages, no questions in fast mode, and the mode restored after compaction.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook stop" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook ask" }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook prompt" }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/autobuild/scripts/run-state.mjs\" hook compact" }
+        ]
+      }
+    ]
+  }
+}

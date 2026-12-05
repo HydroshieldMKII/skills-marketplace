@@ -31,12 +31,13 @@ Builds a feature or a new project end to end:
 **plan → plan review → implement → code review → design review → verify → report**
 
 - **regular** forwards real design questions to you. **fast** decides everything and logs each choice.
+- In Claude Code, plugin hooks hold the run to its mode: it cannot stop between stages, fast mode cannot prompt you, and the mode survives compaction. Needs Node 18+.
 - Pipeline depth scales with task size, and every optional step runs only when its trigger applies.
 - Optional delegation: the main agent orchestrates while haiku, sonnet or opus subagents, picked per task, work in parallel from the plan's dependencies.
 - Plans and review reports go to the project's `docs/` folder.
 - Never commits or pushes unless your request allows it for that run, and never adds AI attribution.
 
-In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). Model tiering and Claude Code's built-in reviews (the security review, and the code review that stands in for a missing ponytail) are not available there.
+In Cline, fresh-eyes plan review needs subagents (Cline CLI or Desktop, not the VS Code extension). The mode hooks, model tiering and Claude Code's built-in reviews (the security review, and the code review that stands in for a missing ponytail) are not available there.
 
 ## Recommended plugins
 
